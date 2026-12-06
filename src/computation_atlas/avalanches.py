@@ -1,0 +1,293 @@
+"""Avalanche sizes: a discrete power-law fit with a goodness of fit that means what it says.
+
+The heritage lab fitted its counts with least squares on a log-log histogram, which the tail floor
+at count 1 biases. This replaces it with the estimator Clauset, Shalizi and Newman (2009) give for
+*integer* data, because an avalanche is a whole number of topplings. The continuous estimator,
+``alpha = 1 + n / sum ln(x / xmin)``, is not transplanted onto integer data: a point mass at every
+integer makes it prefer a threshold far above the real one, and the exponent it then reports is
+honest for the tail it picked while being wrong about the distribution.
+
+Three pieces, all deterministic for a seed:
+
+- the likelihood over the Hurwitz zeta, ``L(alpha) = -n ln zeta(alpha, xmin) - alpha sum ln x``
+- the discrete Kolmogorov-Smirnov distance, evaluated at the jumps of the two step functions
+- a parametric bootstrap that refits each resample, so the p-value is a test of the whole fit rather
+  than of one exponent
+
+The p-value is conditional on ``xmin``. A far tail with twenty points cannot separate an exponential
+from a power law, so :func:`fit` refuses a tail below ``min_tail_fraction`` instead of reporting a
+large p-value that a reader would take for evidence. The tests pin both directions: a seeded power
+law comes back with its threshold and exponent, and an exponential sample is rejected at
+``xmin = 1``.
+"""
+
+from __future__ import annotations
+
+import random
+from bisect import bisect_left, bisect_right
+from dataclasses import dataclass
+from math import log
+
+#: Terms summed before the Hurwitz zeta is closed by Euler-Maclaurin.
+TERMS = 100
+
+#: The smallest tail worth fitting, in points.
+MIN_TAIL = 30
+
+#: The summed region of the sampler; past it a continuous tail stands in.
+SAMPLE_LIMIT = 1_000
+
+
+@dataclass(frozen=True)
+class Fit:
+    """A fitted tail: its threshold, exponent, distance, and the p-value for the whole fit."""
+
+    alpha: float
+    xmin: int
+    tail: int
+    fraction: float
+    distance: float
+    p: float
+    resamples: int
+    seed: int
+
+    def describe(self) -> str:
+        return (
+            f"alpha = {self.alpha:.3f} above xmin = {self.xmin}, "
+            f"tail {self.tail} of {self.fraction:.0%}, KS = {self.distance:.3f}, "
+            f"p = {self.p:.2f} ({self.resamples} resamples)"
+        )
+
+
+def zeta(alpha: float, xmin: int, *, terms: int | None = None) -> float:
+    """The Hurwitz zeta ``zeta(alpha, xmin)`` for ``alpha > 1``, dependency-free.
+
+    The sum stops after ``terms`` terms and the rest is the Euler-Maclaurin expansion of
+    ``sum_{k >= m} (k + xmin)^-alpha``, which is accurate to about ``1e-9`` at the exponents this
+    module is used with (1.05 to 6). ``zeta(1.5, 1)`` reproduces the Riemann zeta.
+
+    Far from the threshold a short sum is exact enough -- the expansion's remainder falls as
+    ``m ** (-alpha - 3)`` -- so the distance can ask for forty terms per observation rather than
+    four hundred.
+    """
+    if not alpha > 1.0:
+        raise ValueError("alpha must be greater than 1")
+    if xmin < 1:
+        raise ValueError("xmin must be at least 1")
+    if terms is None:
+        terms = 40 if xmin >= 40 else TERMS
+    if terms < 1:
+        raise ValueError("terms must be at least 1")
+    total = sum(k**-alpha for k in range(xmin, xmin + terms))
+    m = float(xmin + terms)
+    total += m ** (1.0 - alpha) / (alpha - 1.0)
+    total += 0.5 * m ** (-alpha)
+    total += alpha * m ** (-alpha - 1.0) / 12.0
+    return total
+
+
+def sample(alpha: float, xmin: int, count: int, *, seed: int = 0) -> tuple[int, ...]:
+    """Seeded draws from the discrete power law: exact below :data:`SAMPLE_LIMIT`.
+
+    Past the summed region the tail is drawn from the continuous Pareto with the same exponent,
+    labelled here because the difference is the sampler's and not the fit's: at ``xmin = 4`` the
+    continuous tail is under one percent of the distribution beyond ``xmin + 1000``.
+    """
+    if count < 1:
+        raise ValueError("count must be at least 1")
+    weights = [k**-alpha for k in range(xmin, xmin + SAMPLE_LIMIT)]
+    cumulative = []
+    running = 0.0
+    for weight in weights:
+        running += weight
+        cumulative.append(running)
+    total = zeta(alpha, xmin)
+    rng = random.Random(seed)
+    drawn = []
+    for _ in range(count):
+        target = rng.random() * total
+        if target < cumulative[-1]:
+            drawn.append(xmin + bisect_right(cumulative, target))
+        else:
+            share = (target - cumulative[-1]) / (total - cumulative[-1])
+            drawn.append(
+                max(
+                    xmin + SAMPLE_LIMIT,
+                    int(round((xmin + SAMPLE_LIMIT) / (1.0 - share) ** (1.0 / (alpha - 1.0)))),
+                )
+            )
+    return tuple(drawn)
+
+
+def alpha(sizes: tuple[int, ...] | list[int], xmin: int) -> float:
+    """The maximum-likelihood exponent above ``xmin``, by golden-section on the likelihood."""
+    values = list(sizes)
+    if not values:
+        raise ValueError("sizes is empty")
+    if min(values) < xmin:
+        raise ValueError("every size must be at least xmin")
+    count = len(values)
+    logged = sum(log(value) for value in values)
+
+    def negative_log_likelihood(candidate: float) -> float:
+        return count * log(zeta(candidate, xmin)) + candidate * logged
+
+    low, high = 1.0001, 8.0
+    ratio = (5.0**0.5 - 1.0) / 2.0
+    left = high - ratio * (high - low)
+    right = low + ratio * (high - low)
+    at_left, at_right = negative_log_likelihood(left), negative_log_likelihood(right)
+    while high - low > 1e-4:
+        if at_left < at_right:
+            high, right, at_right = right, left, at_left
+            left = high - ratio * (high - low)
+            at_left = negative_log_likelihood(left)
+        else:
+            low, left, at_left = left, right, at_right
+            right = low + ratio * (high - low)
+            at_right = negative_log_likelihood(right)
+    return (low + high) / 2.0
+
+
+def distance(sizes: tuple[int, ...] | list[int], candidate: float, xmin: int) -> float:
+    """The discrete Kolmogorov-Smirnov distance: the largest gap at a support point.
+
+    Both sides are step functions with jumps at the integers, so the supremum is attained at a jump.
+    Evaluating the continuous formula on tied integer data instead inflates the gap where the ties
+    are dense -- at small ``xmin`` -- and pushes the threshold scan upwards even with a correct
+    likelihood, which is why this walks the jumps instead of the observations.
+    """
+    values = sorted(sizes)
+    if not values:
+        raise ValueError("sizes is empty")
+    total = zeta(candidate, xmin)
+    count = len(values)
+    seen = 0
+    worst = 0.0
+    previous = xmin - 1
+    mass = 0.0
+    for value in sorted(set(values)):
+        while seen < count and values[seen] == value:
+            seen += 1
+        if value - previous <= TERMS:
+            mass += sum(k**-candidate for k in range(previous + 1, value + 1))
+            model = mass / total
+        else:
+            model = 1.0 - zeta(candidate, value + 1) / total
+            mass = model * total
+        previous = value
+        gap = abs(seen / count - model)
+        if gap > worst:
+            worst = gap
+    return worst
+
+
+def fit(
+    sizes: tuple[int, ...] | list[int],
+    *,
+    xmin: int | None = None,
+    min_tail_fraction: float = 0.25,
+    min_tail: int = MIN_TAIL,
+    resamples: int = 200,
+    seed: int = 0,
+) -> Fit:
+    """Fit the tail above ``xmin``, or choose the threshold that minimises the distance.
+
+    ``xmin=None`` scans every size that leaves at least ``min_tail`` points, as Clauset, Shalizi and
+    Newman prescribe, and takes the smallest distance. The chosen tail must also cover
+    ``min_tail_fraction`` of the data -- a p-value computed on a short far tail is a test that
+    cannot reject, and reporting it without that context is how a large p-value becomes evidence.
+
+    Raises :class:`ValueError` when no threshold leaves a tail worth fitting, rather than returning
+    a fit whose parameters are not identified.
+    """
+    values = list(sizes)
+    if not values:
+        raise ValueError("sizes is empty")
+    if min(values) < 1:
+        raise ValueError("every size must be at least 1")
+    if not 0.0 < min_tail_fraction <= 1.0:
+        raise ValueError("min_tail_fraction must be in (0, 1]")
+    if resamples < 1:
+        raise ValueError("resamples must be at least 1")
+
+    ordered = sorted(values)
+    if xmin is None:
+        candidates = [
+            size
+            for size in sorted(set(values))
+            if len(ordered) - bisect_left(ordered, size) >= min_tail
+        ]
+    else:
+        if xmin < 1:
+            raise ValueError("xmin must be at least 1")
+        candidates = [xmin]
+
+    best: tuple[float, int, float, int] | None = None
+    for candidate in candidates:
+        tail = [size for size in values if size >= candidate]
+        if len(tail) < min_tail:
+            continue
+        exponent = alpha(tail, candidate)
+        if not exponent > 1.0:
+            continue
+        gap = distance(tail, exponent, candidate)
+        if best is None or gap < best[0]:
+            best = (gap, candidate, exponent, len(tail))
+    if best is None:
+        raise ValueError(f"no threshold leaves a tail of at least {min_tail} points")
+
+    gap, chosen, exponent, count = best
+    fraction = count / len(values)
+    if fraction < min_tail_fraction:
+        raise ValueError(
+            f"the best threshold xmin = {chosen} leaves {count} of {len(values)} sizes "
+            f"({fraction:.0%}), below the {min_tail_fraction:.0%} floor"
+        )
+
+    tail = [size for size in values if size >= chosen]
+    p = _bootstrap(tail, chosen, exponent, gap, resamples, seed)
+    return Fit(
+        alpha=exponent,
+        xmin=chosen,
+        tail=count,
+        fraction=fraction,
+        distance=gap,
+        p=p,
+        resamples=resamples,
+        seed=seed,
+    )
+
+
+def _bootstrap(
+    tail: list[int], xmin: int, exponent: float, observed: float, resamples: int, seed: int
+) -> float:
+    """The parametric bootstrap: refit each draw and count the distances at least as large."""
+    weights = [k**-exponent for k in range(xmin, xmin + SAMPLE_LIMIT)]
+    cumulative = []
+    running = 0.0
+    for weight in weights:
+        running += weight
+        cumulative.append(running)
+    total = zeta(exponent, xmin)
+    rng = random.Random(seed)
+    hits = 0
+    count = len(tail)
+    for _ in range(resamples):
+        drawn = []
+        for _ in range(count):
+            target = rng.random() * total
+            if target < cumulative[-1]:
+                drawn.append(xmin + bisect_right(cumulative, target))
+            else:
+                share = (target - cumulative[-1]) / (total - cumulative[-1])
+                drawn.append(
+                    int(round((xmin + SAMPLE_LIMIT) / (1.0 - share) ** (1.0 / (exponent - 1.0))))
+                )
+        candidate = alpha(drawn, xmin)
+        if candidate <= 1.0:
+            hits += 1  # a draw no power law above xmin describes is not evidence against the fit
+            continue
+        if distance(drawn, candidate, xmin) >= observed:
+            hits += 1
+    return hits / resamples
