@@ -30,7 +30,7 @@ from pathlib import Path
 
 import pytest
 
-from computation_atlas import cryptid_ladder, verifier
+from computation_atlas import verifier
 
 pytestmark = pytest.mark.differential
 
@@ -45,7 +45,7 @@ MANIFEST = Path("products/verifier/manifest.json")
 @pytest.fixture(scope="module")
 def binary() -> Path:
     try:
-        return cryptid_ladder.find_binary()
+        return verifier.find_binary()
     except FileNotFoundError as error:
         pytest.skip(str(error))
 
@@ -142,3 +142,11 @@ def test_the_mirror_agrees_on_a_machine_that_never_leaves_its_window(binary: Pat
     trace = verifier.cryptid_trace(verifier.parse(text), verifier.CAP)
     assert mirror["samples"] == trace["samples"]
     assert mirror["halted"] is False
+
+
+def test_the_products_walk_takes_the_mirror_when_it_is_built(binary: Path, monkeypatch):
+    """The dispatch behind `cryptid_exhibits`: with the binary set, a walk is the mirror's."""
+    monkeypatch.setenv("CA_CRYPTID_BIN", str(binary))
+    text = "1RB0RB_1RB0RB"
+    walked = verifier.cryptid_walk(verifier.parse(text), 5_000)
+    assert walked == verifier.cryptid_trace(verifier.parse(text), 5_000)

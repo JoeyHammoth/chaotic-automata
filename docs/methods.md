@@ -711,9 +711,10 @@ producer gains an accelerated path — the design document's compressed simulato
 at which point the product's budget and the ladder's become one number and the ladder artefact
 retires.
 
-The producer writes its 10^9 samples in about twelve minutes; the same ladder in CPython is eight
-hours, which is a run nobody will repeat to check a page. The 10^10 figures are the mirror's
-measurement and are labelled as such. They are also a committed artefact —
+The producer walks its 10^9 samples in about sixteen seconds on the mirror and about twelve
+minutes in CPython, which is the fallback; the ladder's 10^10 decade is about three minutes on the
+mirror and eight hours in CPython. The 10^10 figures are the mirror's measurement and are labelled
+as such. They are also a committed artefact —
 `products/verifier/cryptid-ladder.json`, written by `python -m computation_atlas.cryptid_ladder` from
 the machine strings in `verifier.CRYPTIDS` — so the page draws the producer's own 10^9 walk with the
 mirror's decade hollow at the end of it and says in each row which run is which. Three comparisons

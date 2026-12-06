@@ -16,11 +16,20 @@ Three deciders, one claim each:
 
 S(5) = 47,176,870 is quoted from the bbchallenge proof (arXiv:2509.12337), not re-proved here. The
 champion's step count is re-run, because a step count is something this pipeline can check.
+
+A regeneration is two independent halves, and both are parallel: the search is split into disjoint
+subtrees that processes decide in the order the product's walk enumerates them, and the four cryptid
+walks (with the champion's replay) are separate machines. A walk takes the mirror in
+`crates/ca-cryptid` when it is built and the reference loop `cryptid_trace` otherwise; the budget
+stays `CRYPTID_STEPS`'s, so which walk ran changes no number in the product.
 """
 
 from __future__ import annotations
 
 import json
+import os
+import subprocess
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -33,6 +42,14 @@ LABEL_SEED = 97
 HEURISTIC_SPAN = 64
 BOUNCER_SPAN = 8
 LETTERS = "ABCDEFG"
+
+# The search enumerates in one order and decides in processes, so a slice is its unit of both: a
+# prefix of branch decisions, whose subtree one process decides. Eight slices per process keep one
+# unlucky subtree from setting the run's wall-clock, and merging the tallies in slice order is what
+# makes the document the serial run writes. The 2- and 3-state trees are a second of work and stay
+# in this process; the 4-state tree — 3,495,618 machines as the product counts them — needs them.
+SLICES_PER_PROCESS = 8
+PARALLEL_STATES = 4
 
 CHAMPION = "1RB1LC_1RC1RB_1RD0LE_1LA1LD_---0LA"
 CHAMPION_STEPS = 47_176_870
@@ -98,6 +115,19 @@ CRYPTIDS = [
         "note": "Has near-identical behaviour to a cluster of related BB(6) holdouts.",
     },
 ]
+
+
+def find_binary() -> Path:
+    """The mirror, built. `CA_CRYPTID_BIN` wins so CI can point at its own build."""
+    override = os.environ.get("CA_CRYPTID_BIN")
+    if override:
+        return Path(override)
+    for profile in ("release", "debug"):
+        for name in ("ca-cryptid.exe", "ca-cryptid"):
+            candidate = Path("target") / profile / name
+            if candidate.exists():
+                return candidate
+    raise FileNotFoundError("cargo build -p ca-cryptid --release")
 
 
 class MachineError(ValueError):
@@ -392,75 +422,167 @@ def mutations(certificate: dict) -> list[dict]:
     return out
 
 
+# One decision defines one slot: (write, move, next) at the step the walk first needs it.
+Decision = tuple[int, tuple[int, int, int]]
+
+
+def _table(states: int, decisions: tuple[Decision, ...] = ()) -> list[tuple[int, int, int] | None]:
+    """The table a prefix of decisions spells, with every other slot still undefined."""
+    table: list[tuple[int, int, int] | None] = [None] * (2 * states)
+    table[0] = (1, 1, 1)
+    for slot, entry in decisions:
+        table[slot] = entry
+    return table
+
+
+def _used(table: list[tuple[int, int, int] | None]) -> int:
+    """How many states the walk has introduced; the fixed ``1RB`` already counts as state 1."""
+    used = 2
+    for entry in table:
+        if entry is not None and entry[0] != HALT:
+            used = max(used, entry[2] + 1)
+    return used
+
+
+def _choices(used: int, states: int) -> list[tuple[int, int, int]]:
+    """The branches at an undefined slot, in the order the search takes them.
+
+    ``HALT`` is visited once for each symbol and direction and ignores both, so those branches
+    repeat the one halt entry: the product counts the repetitions, and dropping them would change
+    every count this pipeline writes.
+    """
+    targets = [HALT, *range(used)]
+    if used < states:
+        targets.append(used)
+    return [
+        (HALT, 0, HALT) if target == HALT else (symbol, direction, target)
+        for symbol in (0, 1)
+        for direction in (1, -1)
+        for target in targets
+    ]
+
+
+def _machine(table: list[tuple[int, int, int] | None], states: int) -> Machine:
+    """The machine the table spells, with every slot the run never reached left to halt."""
+    filled = [entry if entry is not None else (HALT, 0, HALT) for entry in table]
+    return Machine(
+        states,
+        tuple(entry[0] for entry in filled),
+        tuple(entry[1] for entry in filled),
+        tuple(entry[2] for entry in filled),
+    )
+
+
+def _walk(table: list[tuple[int, int, int] | None], states: int):
+    """Every machine under `table`, in the define-on-visit order of `tnf_machines`.
+
+    A transition is defined only when the run first needs it, so the branch is on the slot the
+    head actually reads next: that is what keeps the space at millions instead of the hundreds of
+    millions a slot-by-slot product would enumerate. The table is shared across the whole walk and
+    is put back after each branch, so a slice and a serial run enumerate the same machines.
+    """
+    if states == 1:
+        yield Machine(1, (HALT, HALT), (0, 0), (HALT, HALT))
+        return
+    used = _used(table)
+    tape: dict[int, int] = {}
+    head = 0
+    state = 0
+    for _ in range(CAP):
+        slot = 2 * state + tape.get(head, 0)
+        entry = table[slot]
+        if entry is None:
+            for choice in _choices(used, states):
+                table[slot] = choice
+                yield from _walk(table, states)
+            table[slot] = None
+            return
+        if entry[0] == HALT:
+            yield _machine(table, states)
+            return
+        tape[head] = entry[0]
+        head += entry[1]
+        state = entry[2]
+    # The cap was reached with every reachable transition already defined: a complete machine.
+    yield _machine(table, states)
+
+
+def _open(table: list[tuple[int, int, int] | None]) -> int | None:
+    """The first slot the run needs and the table leaves undefined, or None if it ends first."""
+    tape: dict[int, int] = {}
+    head = 0
+    state = 0
+    for _ in range(CAP):
+        slot = 2 * state + tape.get(head, 0)
+        entry = table[slot]
+        if entry is None:
+            return slot
+        if entry[0] == HALT:
+            return None
+        tape[head] = entry[0]
+        head += entry[1]
+        state = entry[2]
+    return None
+
+
 def tnf_machines(states: int):
-    """Every machine in tree normal form, once.
+    """Every machine in tree normal form, in the walk's define-on-visit order.
 
     Any halting machine has a representative here: renaming states, swapping the two symbols and
     mirroring the tape are all symmetries of the halting time, so the first transition can be fixed
     to ``1RB`` and every new state can be introduced in order.
     """
-    if states == 1:
-        yield Machine(1, (HALT, HALT), (0, 0), (HALT, HALT))
-        return
-    slots = 2 * states
-    table: list[tuple[int, int, int] | None] = [None] * slots
-    table[0] = (1, 1, 1)
-
-    def machine() -> Machine:
-        # Slots the run never reached are halts: they are unreachable, so they cannot change it.
-        filled = [entry if entry is not None else (HALT, 0, HALT) for entry in table]
-        return Machine(
-            states,
-            tuple(entry[0] for entry in filled),
-            tuple(entry[1] for entry in filled),
-            tuple(entry[2] for entry in filled),
-        )
-
-    def walk(used: int):
-        # Tree normal form defines a transition only when the run first needs it, so the branch is
-        # on the slot the head actually reads next. This is what keeps the space at millions
-        # instead of the hundreds of millions a slot-by-slot product would enumerate.
-        tape: dict[int, int] = {}
-        head = 0
-        state = 0
-        for _ in range(CAP):
-            slot = 2 * state + tape.get(head, 0)
-            entry = table[slot]
-            if entry is None:
-                targets = [HALT, *range(used)]
-                if used < states:
-                    targets.append(used)
-                for symbol in (0, 1):
-                    for direction in (1, -1):
-                        for target in targets:
-                            table[slot] = (
-                                (HALT, 0, HALT) if target == HALT else (symbol, direction, target)
-                            )
-                            grown = used if target == HALT else max(used, target + 1)
-                            yield from walk(grown)
-                table[slot] = None
-                return
-            if entry[0] == HALT:
-                yield machine()
-                return
-            tape[head] = entry[0]
-            head += entry[1]
-            state = entry[2]
-        # The cap was reached with every reachable transition already defined: complete machine.
-        yield machine()
-
-    yield from walk(2)
+    yield from _walk(_table(states), states)
 
 
-def search(states: int, cap: int = CAP) -> dict:
-    """Exhaustive search over the tree-normal-form machines of `states` states."""
+def _processes() -> int:
+    """One process per CPU: the work is CPU-bound, and the slices are cut to the CPU count."""
+    return max(1, os.cpu_count() or 1)
+
+
+def _slices(states: int) -> list[tuple[Decision, ...]]:
+    """Disjoint subtrees of the enumeration, in the order the walk visits them.
+
+    A slice is the prefix of decisions that reaches its subtree, so a process rebuilds the table and
+    walks on from there: the slices partition the machines, and merging their tallies in this order
+    is the serial tally. Splitting stops once there are enough slices to fill the CPUs, so a run
+    pays for a few walks to the first undefined slot and not for a slice per machine.
+    """
+    prefixes: list[tuple[Decision, ...]] = [()]
+    wanted = _processes() * SLICES_PER_PROCESS
+    while len(prefixes) < wanted:
+        grown: list[tuple[Decision, ...]] = []
+        opened = False
+        for prefix in prefixes:
+            table = _table(states, prefix)
+            slot = _open(table)
+            if slot is None:
+                grown.append(prefix)
+                continue
+            children = [(slot, choice) for choice in _choices(_used(table), states)]
+            grown.extend(prefix + (child,) for child in children)
+            opened = True
+        prefixes = grown
+        if not opened:
+            break
+    return prefixes
+
+
+def _tally(job: tuple[int, int, tuple[Decision, ...]]) -> dict:
+    """One slice, decided as `search` decides the whole sequence and tallied the same way.
+
+    The tally is partial: counts that add up, the longest halting run, and the first example of each
+    class in the slice. `_merged` resolves those in slice order, which is what makes the merged
+    document the one a serial run writes.
+    """
+    states, cap, prefix = job
     machines = halting = certified = heuristic = undecided = 0
     deciders = {"cycler": 0, "translated cycler": 0}
     confined = 0
     best_steps = 0
     best = ""
     examples: dict[str, dict] = {}
-    for machine in tnf_machines(states):
+    for machine in _walk(_table(states, prefix), states):
         machines += 1
         verdict, certificate, steps = decide(machine, cap)
         text = machine.string()
@@ -484,7 +606,44 @@ def search(states: int, cap: int = CAP) -> dict:
         key = certificate.get("decider", certificate["kind"]) if certificate else verdict
         if key not in examples:
             examples[key] = {"string": text, "steps": steps, "certificate": certificate}
-        if machines % 100_000 == 0:
+    return {
+        "machines": machines,
+        "halting": halting,
+        "certified": certified,
+        "cycler": deciders["cycler"],
+        "bouncer": confined,
+        "translated": deciders["translated cycler"],
+        "heuristic": heuristic,
+        "undecided": undecided,
+        "best_steps": best_steps,
+        "best": best,
+        "examples": examples,
+    }
+
+
+def _merged(states: int, partials: list[dict]) -> dict:
+    """The slices' tallies as one document, exactly as a serial run would have written it."""
+    machines = halting = certified = heuristic = undecided = 0
+    cycler = bouncer = translated = 0
+    best_steps = 0
+    best = ""
+    examples: dict[str, dict] = {}
+    reported = 0
+    for part in partials:
+        machines += part["machines"]
+        halting += part["halting"]
+        certified += part["certified"]
+        cycler += part["cycler"]
+        bouncer += part["bouncer"]
+        translated += part["translated"]
+        heuristic += part["heuristic"]
+        undecided += part["undecided"]
+        if part["best_steps"] > best_steps:
+            best_steps, best = part["best_steps"], part["best"]
+        for key, example in part["examples"].items():
+            examples.setdefault(key, example)
+        if machines // 100_000 > reported:
+            reported = machines // 100_000
             print(f"  {states} states: {machines} machines so far", flush=True)
     return {
         "states": states,
@@ -494,13 +653,32 @@ def search(states: int, cap: int = CAP) -> dict:
         "machines": machines,
         "halting": halting,
         "certified": certified,
-        "cycler": deciders["cycler"],
-        "bouncer": confined,
-        "translated": deciders["translated cycler"],
+        "cycler": cycler,
+        "bouncer": bouncer,
+        "translated": translated,
         "heuristic": heuristic,
         "undecided": undecided,
         "examples": examples,
     }
+
+
+def search(states: int, cap: int = CAP) -> dict:
+    """Exhaustive search over the tree-normal-form machines of `states` states.
+
+    The machines are enumerated once, split into disjoint subtrees that processes decide, and merged
+    in the order the walk visits them: the result is the serial run's document, and regenerating
+    `products/verifier` is minutes rather than the serial search's half an hour. Below
+    `PARALLEL_STATES` the tree is a second of work, so it is walked in this process.
+    """
+    prefixes: list[tuple[Decision, ...]] = [()] if states == 1 else _slices(states)
+    jobs = [(states, cap, prefix) for prefix in prefixes]
+    processes = min(_processes(), len(jobs))
+    if states < PARALLEL_STATES or processes <= 1:
+        partials = [_tally(job) for job in jobs]
+    else:
+        with ProcessPoolExecutor(max_workers=processes) as pool:
+            partials = list(pool.map(_tally, jobs))
+    return _merged(states, partials)
 
 
 CLAIMS = [
@@ -533,10 +711,11 @@ CLAIMS = [
 def cryptid_trace(machine: Machine, steps: int = CRYPTID_STEPS) -> dict:
     """Walk a machine for `steps` transitions on an array tape and sample how far it has spread.
 
-    The dict tape the deciders use is far too slow for a billion steps and too heavy for a
-    machine that wanders; this is the same walk as `steps_to_halt` with the span recorded at the
-    sample points. Each sample also carries the span it *gained* since the one before it, which is
-    where the growth is, decade by decade.
+    This is the reference walk — a straight Python loop — and `cryptid_walk` is what the product
+    runs: the mirror when it is built, this loop otherwise. The dict tape the deciders use is far
+    too slow for a billion steps and too heavy for a machine that wanders; this is the same walk as
+    `steps_to_halt` with the span recorded at the sample points. Each sample also carries the span
+    it *gained* since the one before it, which is where the growth is, decade by decade.
     """
     write, move, nxt = machine.write, machine.move, machine.nxt
     tape = bytearray(1 << 12)
@@ -571,10 +750,56 @@ def cryptid_trace(machine: Machine, steps: int = CRYPTID_STEPS) -> dict:
     return {"halted": False, "steps": steps, "samples": samples}
 
 
+def _mirror(binary: Path, text: str, steps: int) -> dict:
+    """The mirror's walk of `text`, in the shape `cryptid_trace` returns."""
+    result = subprocess.run(
+        [
+            str(binary),
+            "--machine",
+            text,
+            "--steps",
+            str(steps),
+            "--samples",
+            ",".join(str(sample) for sample in CRYPTID_SAMPLES),
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return json.loads(result.stdout)
+
+
+def _walk_job(job: tuple[str, int]) -> dict:
+    """One cryptid's walk: on the mirror when it is built, on `cryptid_trace` otherwise."""
+    text, steps = job
+    try:
+        binary = find_binary()
+    except FileNotFoundError:
+        return cryptid_trace(parse(text), steps)
+    return _mirror(binary, text, steps)
+
+
+def cryptid_walk(machine: Machine, steps: int = CRYPTID_STEPS) -> dict:
+    """Walk one cryptid: on the mirror when it is built, and on `cryptid_trace` otherwise.
+
+    The mirror is the same walk compiled — about 16 s for 10^9 transitions against the reference
+    loop's eighteen minutes — and `tests/test_cryptid.py` holds the two together sample for sample.
+    Which one ran changes no number here: the budget is `CRYPTID_STEPS` in both cases.
+    """
+    return _walk_job((machine.string(), steps))
+
+
 def cryptid_exhibits() -> list[dict]:
-    """What this pipeline says about the quoted cryptids, which is nothing about their halting."""
+    """What this pipeline says about the quoted cryptids, which is nothing about their halting.
+
+    The four walks are independent machines, so they run at once: on the mirror a whole budget is
+    seconds, and on `cryptid_trace` it is still four parallel eighteen-minute loops.
+    """
+    jobs = [(entry["string"], CRYPTID_STEPS) for entry in CRYPTIDS]
+    with ProcessPoolExecutor(max_workers=len(jobs)) as pool:
+        traces = list(pool.map(_walk_job, jobs))
     out: list[dict] = []
-    for entry in CRYPTIDS:
+    for entry, trace in zip(CRYPTIDS, traces, strict=True):
         machine = parse(entry["string"])
         verdict, certificate, steps = decide(machine, CAP)
         _, halted, tape, _, _ = simulate(machine, CAP)
@@ -594,7 +819,7 @@ def cryptid_exhibits() -> list[dict]:
                 "certificate": certificate,
                 "checker": "accepted" if accepted else ("refused" if accepted is False else None),
                 "reason": reason,
-                "trace": cryptid_trace(machine),
+                "trace": trace,
                 "source": CRYPTID_SOURCE,
             }
         )
