@@ -638,13 +638,19 @@ default suite checks that record against the quoted value.
 `src/computation_atlas/checker.py` the checker: its own parser and its own stepper, no import from
 the decider module, so a bug in one cannot hide in the other. The search enumerates machines in
 define-on-visit tree normal form — the first transition is fixed to `1RB` and every state is
-introduced the first time it is reached — which is 166 two-state, 20,686 three-state and 3,495,618
-four-state machines. Over those it reproduces `S(2)=6`, `S(3)=21` and `S(4)=107`; the champion
-`1RB1LC_1RC1RB_1RD0LE_1LA1LD_---0LA` halts after 47,176,870 steps.
+introduced the first time it is reached — which is 121 two-state, 16,549 three-state and
+2,943,669 four-state machines, each yielded once. Over those it reproduces `S(2)=6`, `S(3)=21` and
+`S(4)=107`; the champion `1RB1LC_1RC1RB_1RD0LE_1LA1LD_---0LA` halts after 47,176,870 steps. The
+search space was overstated until #129: the halting branch was emitted once for each symbol and
+direction and ignored both, so a machine that halts on the first undefined transition was enumerated
+four times and counted four times. The repetitions were a smaller share of each larger tree — 166 to
+121 at two states, 20,686 to 16,549 at three, 3,495,618 to 2,943,669 at four — while the halting
+count was exactly four times too large in all three: 60 to 15, 5,516 to 1,379, 735,932 to 183,983.
+Every other class is unchanged, because a duplicate was decided the same way twice.
 
 Every machine lands in exactly one class, and the product records the counts. At four states:
-735,932 halt, 513,705 are certified, 1,162,121 are heuristic and 1,083,860 are undecided. At two:
-60 / 31 / 13 / 62, at three: 5,516 / 3,533 / 4,640 / 6,997. A verdict is *certified* only when the
+183,983 halt, 513,705 are certified, 1,162,121 are heuristic and 1,083,860 are undecided. At two:
+15 / 31 / 13 / 62, at three: 1,379 / 3,533 / 4,640 / 6,997. A verdict is *certified* only when the
 checker accepted the certificate; a *heuristic* guess carries no certificate and is never promoted
 to one, so it stays visibly weaker. *Undecided* means the 256-step cap was reached with a written
 span wider than 64 — it is a limit of this search, never a claim that the machine runs forever. A

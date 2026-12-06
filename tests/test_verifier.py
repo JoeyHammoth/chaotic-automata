@@ -59,10 +59,21 @@ def test_the_search_reproduces_s2():
     assert run["reproduced"] == 6
     assert run["quoted"] == 6
     # The define-on-visit enumeration of two-state machines: each one is visited once.
-    assert run["machines"] == 166
+    assert run["machines"] == 121
     assert run["halting"] > 0 and run["certified"] > 0
     assert run["examples"]["cycler"]["certificate"]["kind"] == "cycle"
     assert run["bouncer"] > 0, "no confined cycle was found, so the bouncer count is untested"
+
+
+def test_the_walk_yields_each_machine_once():
+    """A halting branch used to be taken once per symbol and direction (#129).
+
+    Counted rather than compared by set size alone: a duplicate would leave both numbers equal to
+    the distinct count only if it also displaced a machine, which is not what the bug did.
+    """
+    for states, expected in ((2, 121), (3, 16_549)):
+        machines = list(verifier.tnf_machines(states))
+        assert len(machines) == len({machine.string() for machine in machines}) == expected
 
 
 @pytest.fixture(scope="module")
