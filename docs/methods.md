@@ -738,3 +738,33 @@ The original sandpile lab's least-squares fit on raw counts is biased by the tai
 (the flat line at `10^0`). Replace it with log-binned histograms, maximum-likelihood power-law fits
 with goodness-of-fit, finite-size-scaling collapse and bootstrap intervals, and show the two fits
 side by side.
+
+### The avalanche fit, as implemented
+
+`src/computation_atlas/avalanches.py` replaces the least-squares fit with the estimator Clauset,
+Shalizi and Newman (2009) give for integer data, and has no dependencies. Four pieces:
+
+- **Exponent.** The discrete maximum likelihood, `L(alpha) = -n ln zeta(alpha, xmin) - alpha sum
+  ln x`, maximised over the Hurwitz zeta by golden-section search. The zeta is summed to 100 terms
+  and closed by Euler-Maclaurin; it reproduces `zeta(1.5, 1)` to `1e-11`.
+- **Threshold.** With `xmin = None` the fit scans every size that leaves at least 30 points and keeps
+  the smallest distance.
+- **Distance.** The discrete Kolmogorov-Smirnov statistic, evaluated at the jumps of the empirical
+  and model step functions. Evaluating the continuous formula on integer data instead inflates the
+  gap where ties are dense, at small `xmin`, and pushes the threshold upwards even with the correct
+  likelihood: on a seeded sample it chose `xmin = 13` for a threshold of 4.
+- **p-value.** A parametric bootstrap that refits every resample, so the value tests the whole fit
+  rather than one exponent.
+
+The p-value is conditional on the threshold. `fit` refuses a tail below `min_tail_fraction` (a quarter
+of the data by default) rather than report a p-value computed on a tail too short to reject anything.
+Measured on seeded samples of 600 sizes:
+
+| Sample | Fit | Result |
+|---|---|---|
+| discrete power law, `alpha = 1.5` above `xmin = 4` | automatic | `xmin = 4`, `alpha = 1.47`, KS 0.019, p 0.82 |
+| geometric, mean 10 | `xmin = 1` | p 0.00 — rejected |
+| geometric, mean 10 | automatic | tail 7% of the data — refused by the floor; without it, p 0.88 |
+
+The last row is why the floor exists: at its own best threshold the control cannot be rejected, and a
+large p-value there is a statement about the tail's length, not about the distribution.
