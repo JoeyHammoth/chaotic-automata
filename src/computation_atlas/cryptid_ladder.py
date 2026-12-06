@@ -1,7 +1,9 @@
 """Produce the cryptid ladder: the four quoted walks carried to 10^10 by the mirror.
 
-The product's own budget is 10^9, because that is what `computation_atlas.verifier` writes in twelve
-minutes and what the page draws. This artefact is the same walk carried one decade further by
+The product's own budget is 10^9, because that is what `computation_atlas.verifier` writes and what
+the page draws; a run of it is an hour or more on one core (the measurement is in the how-to page,
+#124), so this ladder is not a rerun of it. This artefact is the same walk carried one decade
+further by
 `crates/ca-cryptid`, kept beside the product rather than in place of it: the mirror is compared with
 the producer at 10^6 on every differential run, and with this ladder's own product samples at 10^9,
 so the extension is the producer's walk and not a second definition of it.
