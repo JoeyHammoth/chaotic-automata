@@ -12,7 +12,16 @@ import random
 
 import pytest
 
-from computation_atlas.avalanches import distance, fit, sample, zeta
+from computation_atlas.avalanches import (
+    collapse,
+    compare,
+    distance,
+    fit,
+    histogram,
+    least_squares,
+    sample,
+    zeta,
+)
 
 
 def geometric(probability: float, count: int, seed: int) -> tuple[int, ...]:
@@ -80,3 +89,43 @@ def test_a_short_far_tail_cannot_reject_and_is_refused_instead() -> None:
 def test_a_tail_too_short_to_fit_is_an_error() -> None:
     with pytest.raises(ValueError, match="tail"):
         fit([4, 4, 4, 4, 9], xmin=9, min_tail=30)
+
+
+def test_the_histogram_conserves_the_sample() -> None:
+    sizes = sample(1.5, 4, 400, seed=5)
+    bins = histogram(sizes, ratio=1.5)
+    assert sum(item.count for item in bins) == len(sizes)
+    assert all(item.high > item.low for item in bins)
+    total = sum(item.density * math.log10(item.high / item.low) for item in bins)
+    assert total == pytest.approx(1.0)
+
+
+def test_the_least_squares_slope_of_an_exact_counting_line() -> None:
+    # Counts 16, 8, 4, 2 at sizes 1, 2, 3, 4: the slope is pinned to the closed form, not to -1. The
+    # line is fitted against log(size), and those sizes are not equally spaced in log size, which is
+    # part of why the heritage slope is not an exponent.
+    sizes = [1] * 16 + [2] * 8 + [3] * 4 + [4] * 2
+    assert least_squares(sizes) == pytest.approx(-1.4590, abs=1e-3)
+
+
+def test_both_fits_are_reported_side_by_side() -> None:
+    sizes = sample(1.5, 4, 600, seed=11)
+    result = compare(sizes, resamples=25, seed=11)
+    assert result.mle.xmin in (4, 5)
+    assert result.bins
+    assert result.gap == pytest.approx(result.slope + result.mle.alpha)
+    # On a sparse sample most far sizes appear once, so the heritage line is fitted through a run of
+    # count-1 points and comes out far shallower than the exponent. That is the bias, measured.
+    assert result.slope > -1.0
+    assert result.gap > 0.5
+
+
+def test_the_collapse_overlays_a_scaled_copy_with_the_right_dimension() -> None:
+    base = sample(1.5, 4, 800, seed=11)
+    samples = {64: base, 128: tuple(2 * size for size in base)}
+    right = collapse(samples, dimension=1.0, exponent=0.0)
+    wrong = collapse(samples, dimension=0.0, exponent=0.0)
+    assert right.residual < 0.1
+    assert wrong.residual > 0.2
+    assert len(right.curves) == 2
+    assert all(curve.points for curve in right.curves)

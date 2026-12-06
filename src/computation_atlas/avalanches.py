@@ -25,8 +25,9 @@ from __future__ import annotations
 
 import random
 from bisect import bisect_left, bisect_right
+from collections import Counter
 from dataclasses import dataclass
-from math import log
+from math import log, log10, sqrt
 
 #: Terms summed before the Hurwitz zeta is closed by Euler-Maclaurin.
 TERMS = 100
@@ -257,6 +258,181 @@ def fit(
         resamples=resamples,
         seed=seed,
     )
+
+
+@dataclass(frozen=True)
+class Bin:
+    """One log-spaced histogram bin: its edges, its count, and counts per decade of size."""
+
+    low: float
+    high: float
+    count: int
+    density: float
+
+
+def histogram(sizes: tuple[int, ...] | list[int], *, ratio: float = 1.5) -> tuple[Bin, ...]:
+    """Log-binned counts, the histogram the heritage plots should be drawn from.
+
+    Bins are geometric with the given ratio, so each is one equal width in log size and the
+    densities can be compared across bins. A straight line through these points is still a slope
+    through a histogram, not an exponent, which is why :func:`compare` reports both.
+    """
+    values = sorted(sizes)
+    if not values:
+        raise ValueError("sizes is empty")
+    if ratio <= 1.0:
+        raise ValueError("ratio must be greater than 1")
+    if values[0] < 1:
+        raise ValueError("every size must be at least 1")
+    first = float(values[0])
+    edges = []
+    low = first
+    while low <= values[-1]:
+        edges.append((low, low * ratio))
+        low *= ratio
+    step = log(ratio)
+    counts = [0] * len(edges)
+    for value in values:
+        index = min(int(log(value / first) / step), len(edges) - 1)
+        counts[index] += 1
+    width = log10(ratio)
+    return tuple(
+        Bin(low=low, high=high, count=count, density=count / (len(values) * width))
+        for (low, high), count in zip(edges, counts, strict=True)
+    )
+
+
+def least_squares(sizes: tuple[int, ...] | list[int]) -> float:
+    """The heritage fit: the slope of ``log10(count)`` against ``log10(size)``.
+
+    Reported beside the maximum-likelihood exponent because the two disagree on the same counts.
+    The line is pulled by the small-size bulk, where the histogram's tail floor sits, which is the
+    bias this module exists to replace -- not a second opinion of equal standing.
+    """
+    counts = Counter(sizes)
+    if len(counts) < 2:
+        raise ValueError("at least two distinct sizes are needed")
+    xs = [log10(value) for value in counts]
+    ys = [log10(count) for count in counts.values()]
+    mean_x = sum(xs) / len(xs)
+    mean_y = sum(ys) / len(ys)
+    numerator = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, ys, strict=True))
+    denominator = sum((x - mean_x) ** 2 for x in xs)
+    if denominator == 0.0:
+        raise ValueError("every size is the same")
+    return numerator / denominator
+
+
+@dataclass(frozen=True)
+class Comparison:
+    """Both fits on one sample, with the histogram they are drawn over."""
+
+    mle: Fit
+    slope: float
+    bins: tuple[Bin, ...]
+
+    @property
+    def gap(self) -> float:
+        """How far the heritage slope sits from the negative of the fitted exponent."""
+        return self.slope + self.mle.alpha
+
+
+def compare(
+    sizes: tuple[int, ...] | list[int],
+    *,
+    ratio: float = 1.5,
+    xmin: int | None = None,
+    min_tail_fraction: float = 0.25,
+    resamples: int = 200,
+    seed: int = 0,
+) -> Comparison:
+    """Fit both ways and keep the bins, so a page can show them side by side."""
+    return Comparison(
+        mle=fit(
+            sizes,
+            xmin=xmin,
+            min_tail_fraction=min_tail_fraction,
+            resamples=resamples,
+            seed=seed,
+        ),
+        slope=least_squares(sizes),
+        bins=histogram(sizes, ratio=ratio),
+    )
+
+
+@dataclass(frozen=True)
+class Curve:
+    """One lattice size's histogram, rescaled by ``size ** dimension`` and ``size ** exponent``."""
+
+    size: int
+    points: tuple[tuple[float, float], ...]
+
+
+@dataclass(frozen=True)
+class Collapse:
+    """Rescaled curves and how far apart they sit, given the exponents rather than fitting them."""
+
+    dimension: float
+    exponent: float
+    curves: tuple[Curve, ...]
+    residual: float
+
+
+def collapse(
+    samples: dict[int, tuple[int, ...] | list[int]],
+    *,
+    dimension: float,
+    exponent: float,
+    ratio: float = 1.5,
+    bins: int = 24,
+) -> Collapse:
+    """Rescale each size's histogram by ``size**dimension`` and ``size**exponent``.
+
+    The exponents are arguments, not estimates. Fitting them needs a model and more lattice sizes
+    than the lab has, and a collapse that fits its own exponents can always be made to overlay.
+    ``residual`` is the root-mean-square scatter of ``ln`` density about the across-size mean in
+    common rescaled bins: an overlay check, not a goodness-of-fit test.
+    """
+    if not samples:
+        raise ValueError("samples is empty")
+    curves = []
+    for size, sizes in sorted(samples.items()):
+        if size < 1:
+            raise ValueError("sizes must be at least 1")
+        points = []
+        for item in histogram(sizes, ratio=ratio):
+            centre = sqrt(item.low * item.high)
+            points.append((centre / size**dimension, item.density * centre**exponent))
+        curves.append(Curve(size=size, points=tuple(points)))
+    return Collapse(
+        dimension=dimension,
+        exponent=exponent,
+        curves=tuple(curves),
+        residual=_scatter(curves, bins=bins),
+    )
+
+
+def _scatter(curves: tuple[Curve, ...], *, bins: int) -> float:
+    """The across-curve spread of ``ln`` density in shared rescaled bins."""
+    points = [(x, y) for curve in curves for x, y in curve.points if y > 0.0]
+    if len(points) < 4:
+        return 0.0
+    low = min(x for x, _ in points)
+    high = max(x for x, _ in points)
+    if not high > low:
+        return 0.0
+    step = log(high / low)
+    groups: list[list[float]] = [[] for _ in range(bins)]
+    for x, y in points:
+        index = min(int(log(x / low) / step * bins), bins - 1)
+        groups[index].append(log(y))
+    spreads = []
+    for group in groups:
+        if len(group) < 2:
+            continue
+        mean = sum(group) / len(group)
+        spreads.append((sum((value - mean) ** 2 for value in group) / len(group)) ** 0.5)
+    return sum(spreads) / len(spreads) if spreads else 0.0
 
 
 def _bootstrap(
