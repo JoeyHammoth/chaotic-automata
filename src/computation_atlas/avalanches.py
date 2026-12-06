@@ -14,7 +14,8 @@ The pieces, all deterministic for a seed:
 - a parametric bootstrap that refits each resample, so the p-value is a test of the whole fit rather
   than of one exponent
 - :func:`interval`, a percentile bootstrap of the exponent at the fitted threshold, which is how
-  well the number is known rather than whether the tail could have come from a power law
+  well the number is known rather than whether the tail could have come from a power law, and whose
+  coverage is tested against seeded samples of a known exponent
 
 The p-value is conditional on ``xmin``. A far tail with twenty points cannot separate an exponential
 from a power law, so :func:`fit` refuses a tail below ``min_tail_fraction`` instead of reporting a

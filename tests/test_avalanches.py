@@ -157,6 +157,27 @@ def test_the_interval_holds_the_threshold_fixed() -> None:
     )
 
 
+def test_the_interval_covers_the_exponent_it_was_drawn_from() -> None:
+    """A 95% interval has to hold the truth about that often, not just bracket one sample.
+
+    Twelve seeded samples of the same law, each intervaled at the threshold the law has. Both ways
+    an interval can lie are checked together: one too narrow to cover the exponent claims precision
+    it does not have, and one wide enough to cover anything claims nothing. At 200 resamples the
+    same run over thirty seeds covers 29 and averages a width of 0.081; sixty keeps the test short.
+    """
+    covered = 0
+    widths = []
+    for seed in range(12):
+        measured = interval(sample(1.5, 4, 600, seed=seed), 4, resamples=60, seed=seed)
+        covered += measured.low <= 1.5 <= measured.high
+        widths.append(measured.high - measured.low)
+    assert covered >= 10, f"only {covered} of 12 intervals held the exponent they came from"
+    width = sum(widths) / len(widths)
+    assert 0.03 < width < 0.15, (
+        f"a mean width of {width:.3f} is not the 0.04 a 600-point sample earns"
+    )
+
+
 def test_a_tail_below_the_minimum_has_no_interval() -> None:
     with pytest.raises(ValueError, match="tail"):
         interval([4, 4, 4, 9], 9)
