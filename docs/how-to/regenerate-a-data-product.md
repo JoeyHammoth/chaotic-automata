@@ -5,7 +5,7 @@ rebuild against what is committed, so a change to a metric is only finished when
 page agree again. This page is that workflow: which product to rebuild, the command
 that rebuilds it, the output it prints, and the check that proves it.
 
-Every command here was run in this checkout before it was written down, except the one the table
+Every command here was run in this checkout before it was written down, except the two the table
 marks as not regenerated here; the times are that machine, so yours will differ.
 
 ## What lives in `products/`
@@ -17,7 +17,7 @@ marks as not regenerated here; the times are that machine, so yours will differ.
 | `noise/` | `manifest.json`, `survival-0.bin` … `survival-3.bin`, 72 KB | `python -m computation_atlas.noise` | 78 s |
 | `verifier/` | `manifest.json`, `cryptid-ladder.json`, 32 KB | `python -m computation_atlas.verifier` | not regenerated here: a 10^9-step cryptid budget |
 | `sample/` | `manifest.json`, `rules.json`, `metrics.bin`, `classes.bin`, 932 KB | `python -m computation_atlas.sweep --profile sample` | 8 min 44 s, with the release `ca-sweep` |
-| `atlas/` | `manifest.json`, five layer `.bin` files, 3.9 MB | `python -m computation_atlas.sweep --profile atlas` | minutes: the whole 512 × 512 chart |
+| `atlas/` | `manifest.json`, five layer `.bin` files, 3.9 MB | `python -m computation_atlas.sweep --profile atlas` | not regenerated here: the whole 512 × 512 chart |
 
 A product is generated and committed. Never hand-edit one: the file is the output of a run, and a
 hand edit leaves it claiming a run that did not happen.
@@ -89,9 +89,9 @@ what says whether there is anything to commit.
   edit.
 - **Needs the engine, and a release:** `sample/` and `atlas/` run through the release `ca-sweep`
   binary (`cargo build -p ca-sweep --release`), and their manifests record the commit they were
-  built from. Rebuilding from a later commit therefore differs from the committed manifest in
-  `git_sha` and nothing else — that is the provenance working, not a stale product. Those two are
-  refreshed as part of a release, not to prove an unrelated change.
+  built from. A `sample/` rebuild here differed from the committed manifest in `git_sha` and nothing
+  else — that is the provenance working, not a stale product. Those two are refreshed as part of a
+  release, not to prove an unrelated change.
 
 The atlas's tiles are a second step over the same layers:
 
