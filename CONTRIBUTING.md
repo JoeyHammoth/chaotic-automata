@@ -63,6 +63,10 @@ npm run typecheck && npm test
 npm run build
 ```
 
+A product under `products/` is checked by its own staleness test; if your change touches a metric that
+writes one, [`docs/how-to/regenerate-a-data-product.md`](docs/how-to/regenerate-a-data-product.md)
+covers rebuilding it and what a failure means.
+
 The differential and sweep tests need a release build of their binary; the commands are at the end of
 this file, and they are the only checks with a prerequisite beyond the toolchains above.
 
