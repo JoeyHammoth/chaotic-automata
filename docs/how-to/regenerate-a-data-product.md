@@ -6,7 +6,7 @@ page agree again. This page is that workflow: which product to rebuild, the comm
 that rebuilds it, the output it prints, and the check that proves it.
 
 Every command here was run in this checkout before it was written down, except the two the table
-marks as not regenerated here; the times are that machine, so yours will differ.
+marks as unfinished; the times are that machine, so yours will differ.
 
 ## What lives in `products/`
 
@@ -15,9 +15,9 @@ marks as not regenerated here; the times are that machine, so yours will differ.
 | `inspector/` | `panel.json`, 112 KB | `python -m computation_atlas.panel` | 1.5 s |
 | `stress/` | `panel.json`, 64 KB | `python -m computation_atlas.stress` | 38 s |
 | `noise/` | `manifest.json`, `survival-0.bin` … `survival-3.bin`, 72 KB | `python -m computation_atlas.noise` | 78 s |
-| `verifier/` | `manifest.json`, `cryptid-ladder.json`, 32 KB | `python -m computation_atlas.verifier` | not regenerated here: a 10^9-step cryptid budget |
+| `verifier/` | `manifest.json`, `cryptid-ladder.json`, 32 KB | `python -m computation_atlas.verifier` | stopped at 45 min: 3.5 million machines to search, then four 10^9-step walks |
 | `sample/` | `manifest.json`, `rules.json`, `metrics.bin`, `classes.bin`, 932 KB | `python -m computation_atlas.sweep --profile sample` | 8 min 44 s, with the release `ca-sweep` |
-| `atlas/` | `manifest.json`, five layer `.bin` files, 3.9 MB | `python -m computation_atlas.sweep --profile atlas` | not regenerated here: the whole 512 × 512 chart |
+| `atlas/` | `manifest.json`, five layer `.bin` files, 3.9 MB | `python -m computation_atlas.sweep --profile atlas` | not run here: the whole 512 × 512 chart |
 
 A product is generated and committed. Never hand-edit one: the file is the output of a run, and a
 hand edit leaves it claiming a run that did not happen.
@@ -84,9 +84,11 @@ what says whether there is anything to commit.
 
 - **Small enough to regenerate per change:** `inspector/` (seconds), `stress/` and `noise/` (under
   two minutes). They are pure Python over the pipeline package, with no Rust build behind them.
-- **One run, not a per-change job:** `verifier/` enumerates its machines and walks its cryptid
-  budget to 10^9 steps; regenerate it when the verifier's own numbers change, not to prove a docs
-  edit.
+- **One run, not a per-change job:** `verifier/` searches every tree-normal-form machine of 2, 3
+  and 4 states (3,495,618 of them at 4 states), then walks four cryptids for 10^9 steps each. On
+  this machine the 4-state search alone ran about 35 minutes, and the walks were still running when
+  a 45-minute attempt was stopped. Regenerate it when the verifier's own numbers change, not to
+  prove a docs edit.
 - **Needs the engine, and a release:** `sample/` and `atlas/` run through the release `ca-sweep`
   binary (`cargo build -p ca-sweep --release`), and their manifests record the commit they were
   built from. A `sample/` rebuild here differed from the committed manifest in `git_sha` and nothing
