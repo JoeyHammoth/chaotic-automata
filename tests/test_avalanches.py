@@ -18,6 +18,7 @@ from computation_atlas.avalanches import (
     distance,
     fit,
     histogram,
+    interval,
     least_squares,
     sample,
     zeta,
@@ -110,7 +111,7 @@ def test_the_least_squares_slope_of_an_exact_counting_line() -> None:
 
 def test_both_fits_are_reported_side_by_side() -> None:
     sizes = sample(1.5, 4, 600, seed=11)
-    result = compare(sizes, resamples=25, seed=11)
+    result = compare(sizes, resamples=25, interval_resamples=25, seed=11)
     assert result.mle.xmin in (4, 5)
     assert result.bins
     assert result.gap == pytest.approx(result.slope + result.mle.alpha)
@@ -129,3 +130,39 @@ def test_the_collapse_overlays_a_scaled_copy_with_the_right_dimension() -> None:
     assert wrong.residual > 0.2
     assert len(right.curves) == 2
     assert all(curve.points for curve in right.curves)
+
+
+def test_the_interval_brackets_the_exponent_and_is_seeded() -> None:
+    """The criterion the p-value cannot meet: how well the exponent is known, not if it fits."""
+    sizes = sample(1.5, 4, 600, seed=11)
+    fitted = fit(sizes, resamples=25, seed=11)
+    measured = interval(sizes, fitted.xmin, resamples=60, seed=7)
+    assert measured.mean == pytest.approx(fitted.alpha, abs=1e-12), (
+        "the interval must sit around the exponent the fit reported"
+    )
+    assert measured.low < measured.mean < measured.high
+    width = measured.high - measured.low
+    assert 0.02 < width < 0.40, "a width that is neither zero nor as wide as the exponent"
+    assert measured == interval(sizes, fitted.xmin, resamples=60, seed=7)
+
+
+def test_the_interval_holds_the_threshold_fixed() -> None:
+    # Re-scanning the threshold inside each resample would report the scan's own variability as
+    # sampling error. Passing the same sizes at a higher threshold must narrow the tail it draws
+    # from, not move the point estimate away from the fit at that threshold.
+    sizes = sample(1.5, 4, 600, seed=5)
+    measured = interval(sizes, 8, resamples=40, seed=3)
+    assert measured.mean == pytest.approx(
+        fit(sizes, xmin=8, resamples=25, seed=3).alpha, abs=1e-12
+    )
+
+
+def test_a_tail_below_the_minimum_has_no_interval() -> None:
+    with pytest.raises(ValueError, match="tail"):
+        interval([4, 4, 4, 9], 9)
+
+
+def test_the_comparison_carries_the_interval_of_the_fit_it_chose() -> None:
+    sizes = sample(1.5, 4, 600, seed=11)
+    result = compare(sizes, resamples=25, interval_resamples=40, seed=11)
+    assert result.interval.low <= result.mle.alpha <= result.interval.high
