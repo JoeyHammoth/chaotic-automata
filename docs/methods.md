@@ -768,3 +768,11 @@ Measured on seeded samples of 600 sizes:
 
 The last row is why the floor exists: at its own best threshold the control cannot be rejected, and a
 large p-value there is a statement about the tail's length, not about the distribution.
+
+The same module carries the lab's plotting pieces. `histogram` bins sizes geometrically and reports a
+density per decade, so bins can be compared; `least_squares` reproduces the old log-count line, and
+`compare` returns it beside the maximum-likelihood fit with the gap between them, so the page can show
+both rather than assert one. `collapse` rescales each lattice size's histogram by `size**dimension`
+and `size**exponent`; both exponents are arguments, not estimates, because a collapse that fits its
+own exponents can always be made to overlay. What it reports is the across-size scatter at the
+exponents it was given — an overlay check, not a goodness-of-fit test.
