@@ -47,7 +47,7 @@ LETTERS = "ABCDEFG"
 # prefix of branch decisions, whose subtree one process decides. Eight slices per process keep one
 # unlucky subtree from setting the run's wall-clock, and merging the tallies in slice order is what
 # makes the document the serial run writes. The 2- and 3-state trees are a second of work and stay
-# in this process; the 4-state tree — 3,495,618 machines as the product counts them — needs them.
+# in this process; the 4-state tree — millions of machines — needs them.
 SLICES_PER_PROCESS = 8
 PARALLEL_STATES = 4
 
@@ -447,19 +447,19 @@ def _used(table: list[tuple[int, int, int] | None]) -> int:
 def _choices(used: int, states: int) -> list[tuple[int, int, int]]:
     """The branches at an undefined slot, in the order the search takes them.
 
-    ``HALT`` is visited once for each symbol and direction and ignores both, so those branches
-    repeat the one halt entry: the product counts the repetitions, and dropping them would change
-    every count this pipeline writes.
+    The halt entry is one branch, not one per symbol and direction: it ignores both, so emitting it
+    inside those loops yielded the same machine four times and counted it four times (#129). It
+    comes first, where the first of those four used to be, so the non-halting subtrees keep the
+    order they always had and only the repetitions are gone.
     """
-    targets = [HALT, *range(used)]
-    if used < states:
-        targets.append(used)
-    return [
-        (HALT, 0, HALT) if target == HALT else (symbol, direction, target)
-        for symbol in (0, 1)
-        for direction in (1, -1)
-        for target in targets
-    ]
+    out = [(HALT, 0, HALT)]
+    for symbol in (0, 1):
+        for direction in (1, -1):
+            targets = [*range(used)]
+            if used < states:
+                targets.append(used)
+            out.extend((symbol, direction, target) for target in targets)
+    return out
 
 
 def _machine(table: list[tuple[int, int, int] | None], states: int) -> Machine:

@@ -15,7 +15,7 @@ marks as unfinished; the times are that machine, so yours will differ.
 | `inspector/` | `panel.json`, 112 KB | `python -m computation_atlas.panel` | 1.5 s |
 | `stress/` | `panel.json`, 64 KB | `python -m computation_atlas.stress` | 38 s |
 | `noise/` | `manifest.json`, `survival-0.bin` … `survival-3.bin`, 72 KB | `python -m computation_atlas.noise` | 78 s |
-| `verifier/` | `manifest.json`, `cryptid-ladder.json`, 32 KB | `python -m computation_atlas.verifier` | 7 min 28 s on 16 cores: 3.5 million machines decided in 16 processes, four 10^9-step walks on the mirror |
+| `verifier/` | `manifest.json`, `cryptid-ladder.json`, 32 KB | `python -m computation_atlas.verifier` | 6 min 10 s on 16 cores: 2.9 million machines decided in 16 processes, four 10^9-step walks on the mirror |
 | `sample/` | `manifest.json`, `rules.json`, `metrics.bin`, `classes.bin`, 932 KB | `python -m computation_atlas.sweep --profile sample` | 8 min 44 s, with the release `ca-sweep` |
 | `atlas/` | `manifest.json`, five layer `.bin` files, 3.9 MB | `python -m computation_atlas.sweep --profile atlas` | not run here: the whole 512 × 512 chart |
 
@@ -85,7 +85,8 @@ what says whether there is anything to commit.
 - **Small enough to regenerate per change:** `inspector/` (seconds), `stress/` and `noise/` (under
   two minutes). They are pure Python over the pipeline package, with no Rust build behind them.
 - **Minutes once the mirror is built:** `verifier/` searches every tree-normal-form machine of 2,
-  3 and 4 states (3,495,618 of them at 4 states), then walks four cryptids for 10^9 steps each and
+  3 and 4 states (2,943,669 of them at 4 states, each counted once), then walks four cryptids for
+  10^9 steps each and
   replays the champion for 47 million. Both halves are parallel, and in different ways: the search is
   split into disjoint subtrees that 16 processes decide and merge in the walk's order, and the four
   cryptid walks are separate machines run at once. The champion's replay is one machine, so it is
