@@ -16,6 +16,8 @@ the [Inspector](https://joeyhammoth.github.io/chaotic-automata/inspector.html), 
 [Verifier](https://joeyhammoth.github.io/chaotic-automata/verifier.html) and the
 [HashLife zoom](https://joeyhammoth.github.io/chaotic-automata/hashlife.html).
 
+<img src="docs/assets/demo.gif" alt="Zooming from the whole rule-space map into the Life label, then clicking that cell to run Life in the live panel" width="1216" loading="lazy">
+
 ![The atlas, colouring all 262,144 Life-like rules by behaviour class, with undecided rules hatched](docs/assets/atlas.png)
 
 *The deployed atlas: 512 × 512 rules, coloured by behaviour class, with hatching for the 75.8% that
