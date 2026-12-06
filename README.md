@@ -7,6 +7,7 @@ computation lives in between.
 [![Pages](https://github.com/JoeyHammoth/chaotic-automata/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/JoeyHammoth/chaotic-automata/actions/workflows/pages.yml)
 [![License: MIT](https://img.shields.io/github/license/JoeyHammoth/chaotic-automata)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB)](pyproject.toml)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/JoeyHammoth/chaotic-automata)
 
 **[Open the atlas →](https://joeyhammoth.github.io/chaotic-automata/)** — no install, no account, no
 server. The same build serves five pages: the [Atlas](https://joeyhammoth.github.io/chaotic-automata/),
