@@ -5,7 +5,7 @@ rebuild against what is committed, so a change to a metric is only finished when
 page agree again. This page is that workflow: which product to rebuild, the command
 that rebuilds it, the output it prints, and the check that proves it.
 
-Every command here was run in this checkout before it was written down, except the two the table
+Every command here was run in this checkout before it was written down, except the one the table
 marks as unfinished; the times are that machine, so yours will differ.
 
 ## What lives in `products/`
@@ -15,7 +15,7 @@ marks as unfinished; the times are that machine, so yours will differ.
 | `inspector/` | `panel.json`, 112 KB | `python -m computation_atlas.panel` | 1.5 s |
 | `stress/` | `panel.json`, 64 KB | `python -m computation_atlas.stress` | 38 s |
 | `noise/` | `manifest.json`, `survival-0.bin` … `survival-3.bin`, 72 KB | `python -m computation_atlas.noise` | 78 s |
-| `verifier/` | `manifest.json`, `cryptid-ladder.json`, 32 KB | `python -m computation_atlas.verifier` | stopped at 45 min: 3.5 million machines to search, then four 10^9-step walks |
+| `verifier/` | `manifest.json`, `cryptid-ladder.json`, 32 KB | `python -m computation_atlas.verifier` | 7 min 28 s on 16 cores: 3.5 million machines decided in 16 processes, four 10^9-step walks on the mirror |
 | `sample/` | `manifest.json`, `rules.json`, `metrics.bin`, `classes.bin`, 932 KB | `python -m computation_atlas.sweep --profile sample` | 8 min 44 s, with the release `ca-sweep` |
 | `atlas/` | `manifest.json`, five layer `.bin` files, 3.9 MB | `python -m computation_atlas.sweep --profile atlas` | not run here: the whole 512 × 512 chart |
 
@@ -84,11 +84,18 @@ what says whether there is anything to commit.
 
 - **Small enough to regenerate per change:** `inspector/` (seconds), `stress/` and `noise/` (under
   two minutes). They are pure Python over the pipeline package, with no Rust build behind them.
-- **One run, not a per-change job:** `verifier/` searches every tree-normal-form machine of 2, 3
-  and 4 states (3,495,618 of them at 4 states), then walks four cryptids for 10^9 steps each. On
-  this machine the 4-state search alone ran about 35 minutes, and the walks were still running when
-  a 45-minute attempt was stopped. Regenerate it when the verifier's own numbers change, not to
-  prove a docs edit.
+- **Minutes once the mirror is built:** `verifier/` searches every tree-normal-form machine of 2,
+  3 and 4 states (3,495,618 of them at 4 states), then walks four cryptids for 10^9 steps each and
+  replays the champion for 47 million. Both halves are parallel, and in different ways: the search is
+  split into disjoint subtrees that 16 processes decide and merge in the walk's order, and the four
+  cryptid walks are separate machines run at once. The champion's replay is one machine, so it is
+  not parallel. On 16 cores a regeneration here took 7 min 28 s. Without `CA_CRYPTID_BIN` or a
+  built `target/release/ca-cryptid` the walks fall back to the Python `cryptid_trace`, which is
+  about eighteen minutes per cryptid, so build the mirror first
+  (`cargo build -p ca-cryptid --release`). The slices are merged in the order the walk visits
+  them, so a regeneration writes the same bytes: into a scratch directory, `cmp` against the
+  committed `manifest.json` is the check. Regenerate it when the verifier's own numbers change, not
+  to prove a docs edit.
 - **Needs the engine, and a release:** `sample/` and `atlas/` run through the release `ca-sweep`
   binary (`cargo build -p ca-sweep --release`), and their manifests record the commit they were
   built from. A `sample/` rebuild here differed from the committed manifest in `git_sha` and nothing
