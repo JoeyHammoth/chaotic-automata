@@ -769,6 +769,15 @@ Measured on seeded samples of 600 sizes:
 The last row is why the floor exists: at its own best threshold the control cannot be rejected, and a
 large p-value there is a statement about the tail's length, not about the distribution.
 
+**The interval is over avalanches, and the p-value is not one.** `interval` resamples the tail with
+replacement and refits the exponent at the threshold the fit chose, then reports the percentile
+interval around the point estimate. On the seeded sample above it gives `alpha = 1.467` as
+1.426-1.506 at 95% over 500 resamples: the exponent is known to about 0.04, which is a different
+statement from `p = 0.82` and the one a reader needs before quoting a number. The threshold is held
+fixed inside the resamples; re-selecting it in each draw would report the scan's own variability as
+sampling error in the exponent. `compare` attaches this interval to the fit it returns, so the page
+can draw it beside the heritage line without recomputing anything.
+
 The same module carries the lab's plotting pieces. `histogram` bins sizes geometrically and reports a
 density per decade, so bins can be compared; `least_squares` reproduces the old log-count line, and
 `compare` returns it beside the maximum-likelihood fit with the gap between them, so the page can show

@@ -7,12 +7,14 @@ at count 1 biases. This replaces it with the estimator Clauset, Shalizi and Newm
 integer makes it prefer a threshold far above the real one, and the exponent it then reports is
 honest for the tail it picked while being wrong about the distribution.
 
-Three pieces, all deterministic for a seed:
+The pieces, all deterministic for a seed:
 
 - the likelihood over the Hurwitz zeta, ``L(alpha) = -n ln zeta(alpha, xmin) - alpha sum ln x``
 - the discrete Kolmogorov-Smirnov distance, evaluated at the jumps of the two step functions
 - a parametric bootstrap that refits each resample, so the p-value is a test of the whole fit rather
   than of one exponent
+- :func:`interval`, a percentile bootstrap of the exponent at the fitted threshold, which is how
+  well the number is known rather than whether the tail could have come from a power law
 
 The p-value is conditional on ``xmin``. A far tail with twenty points cannot separate an exponential
 from a power law, so :func:`fit` refuses a tail below ``min_tail_fraction`` instead of reporting a
@@ -28,6 +30,8 @@ from bisect import bisect_left, bisect_right
 from collections import Counter
 from dataclasses import dataclass
 from math import log, log10, sqrt
+
+from .metrics import Interval
 
 #: Terms summed before the Hurwitz zeta is closed by Euler-Maclaurin.
 TERMS = 100
@@ -260,6 +264,54 @@ def fit(
     )
 
 
+def interval(
+    sizes: tuple[int, ...] | list[int],
+    xmin: int,
+    *,
+    level: float = 0.95,
+    resamples: int = 200,
+    seed: int = 0,
+) -> Interval:
+    """The exponent's percentile bootstrap at a fixed threshold.
+
+    Resampling the tail with replacement and refitting at the same ``xmin`` answers *how well is
+    this exponent known from these avalanches*, which the p-value does not: a fit can be
+    un-rejected and still have an exponent known only to a tenth. The threshold is held fixed
+    because re-selecting it inside every resample would fold the scan's own variability into the
+    interval and then report that as sampling error in the exponent.
+
+    ``mean`` is the point estimate on the sample itself, not the mean of the resamples, so the
+    interval is always read around the number the fit actually reported.
+    """
+    values = list(sizes)
+    if not values:
+        raise ValueError("sizes is empty")
+    if xmin < 1:
+        raise ValueError("xmin must be at least 1")
+    if not 0.0 < level < 1.0:
+        raise ValueError("level must be in (0, 1)")
+    if resamples < 1:
+        raise ValueError("resamples must be at least 1")
+    tail = [value for value in values if value >= xmin]
+    if len(tail) < MIN_TAIL:
+        raise ValueError(f"a tail of {len(tail)} sizes is below the {MIN_TAIL} needed")
+    point = alpha(tail, xmin)
+    rng = random.Random(seed)
+    count = len(tail)
+    drawn = []
+    for _ in range(resamples):
+        resample = [tail[rng.randrange(count)] for _ in range(count)]
+        candidate = alpha(resample, xmin)
+        if candidate > 1.0:  # a draw no power law above xmin describes carries no exponent
+            drawn.append(candidate)
+    if not drawn:
+        raise ValueError("no resample produced an exponent above 1")
+    drawn.sort()
+    low = drawn[int((1.0 - level) / 2.0 * (len(drawn) - 1))]
+    high = drawn[int((1.0 + level) / 2.0 * (len(drawn) - 1))]
+    return Interval(point, low, high)
+
+
 @dataclass(frozen=True)
 class Bin:
     """One log-spaced histogram bin: its edges, its count, and counts per decade of size."""
@@ -325,11 +377,12 @@ def least_squares(sizes: tuple[int, ...] | list[int]) -> float:
 
 @dataclass(frozen=True)
 class Comparison:
-    """Both fits on one sample, with the histogram they are drawn over."""
+    """Both fits on one sample, the histogram they are drawn over, and the exponent's interval."""
 
     mle: Fit
     slope: float
     bins: tuple[Bin, ...]
+    interval: Interval
 
     @property
     def gap(self) -> float:
@@ -344,19 +397,22 @@ def compare(
     xmin: int | None = None,
     min_tail_fraction: float = 0.25,
     resamples: int = 200,
+    interval_resamples: int = 200,
     seed: int = 0,
 ) -> Comparison:
-    """Fit both ways and keep the bins, so a page can show them side by side."""
+    """Fit both ways, keep the bins, and put an interval on the exponent the fit chose."""
+    fitted = fit(
+        sizes,
+        xmin=xmin,
+        min_tail_fraction=min_tail_fraction,
+        resamples=resamples,
+        seed=seed,
+    )
     return Comparison(
-        mle=fit(
-            sizes,
-            xmin=xmin,
-            min_tail_fraction=min_tail_fraction,
-            resamples=resamples,
-            seed=seed,
-        ),
+        mle=fitted,
         slope=least_squares(sizes),
         bins=histogram(sizes, ratio=ratio),
+        interval=interval(sizes, fitted.xmin, resamples=interval_resamples, seed=seed),
     )
 
 
