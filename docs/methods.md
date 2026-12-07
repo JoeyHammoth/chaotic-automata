@@ -241,7 +241,9 @@ particle list rather than an invented one.
 The document also carries the wall statistic and the shuffled-time null it is judged against, at
 the window and period it was measured at: rule 18 ships its twenty real counts, its twenty null
 counts and the rate they imply -- 4.75 events per window against 0.45, no null of twenty
-reaching the real mean at `alpha = 0.05`. The page prints that rate because the criterion is
+reaching the real mean at `alpha = 0.05`, and the page prints the per-seed range beside the
+mean (2 to 8 against 0 to 2) so twenty seeds are not summarised into one number. The page
+prints that rate because the criterion is
 "no spurious particles above the stated false-positive rate", and a rate kept in a document
 cannot be checked against the picture beside it. A rule whose walls never hold and then move
 ships the payload too, with zero events and every null matching: that is how rule 36's page says

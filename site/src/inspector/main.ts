@@ -1,4 +1,5 @@
 import {
+  countRange,
   readRuleParam,
   readTrackParam,
   unpackBits,
@@ -150,7 +151,8 @@ function renderDomain(current: PanelRule): void {
     const reached = kinks.null.filter((value) => value >= kinks.real_mean).length;
     parts.push(
       `walls that hold ${kinks.hold} rows then move: ${kinks.real_mean.toFixed(2)} per window ` +
-        `against ${kinks.null_mean.toFixed(2)} for shuffled time; ${reached} of ` +
+        `against ${kinks.null_mean.toFixed(2)} for shuffled time; per seed ` +
+      `${countRange(kinks.real)} against ${countRange(kinks.null)}; ${reached} of ` +
         `${kinks.seeds} nulls reach the real mean (false-positive rate ` +
         `${kinks.false_positive_rate.toFixed(2)} at alpha ${kinks.alpha})`,
     );
