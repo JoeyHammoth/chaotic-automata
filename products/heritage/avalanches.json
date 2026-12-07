@@ -732,6 +732,33 @@
     }
    ],
    "dimension": 2.55,
+   "likelihood": {
+    "dimension": 2.5494893360519786,
+    "fits": [
+     {
+      "alpha": 0.9955097103130601,
+      "distance": 0.010483577061961902,
+      "lattice": 64,
+      "scale": 2722.5079520282898,
+      "tail": 11296
+     },
+     {
+      "alpha": 1.0604429283601773,
+      "distance": 0.007528738277946423,
+      "lattice": 128,
+      "scale": 16337.326129887555,
+      "tail": 11753
+     },
+     {
+      "alpha": 1.1092247119197416,
+      "distance": 0.007746882646585462,
+      "lattice": 256,
+      "scale": 93307.09845254623,
+      "tail": 11736
+     }
+    ],
+    "xmin": 10
+   },
    "quantiles": [
     {
      "exponent": 1.4357123267488663,
@@ -1000,7 +1027,7 @@
   "exponent": 1.3152795155225159,
   "residual": 0.28636974758892125
  },
- "commit": "e92f6cf",
+ "commit": "2a8cb31",
  "dimension": 2.0,
  "fill_height": 2.05,
  "generator": "python -m computation_atlas.heritage",

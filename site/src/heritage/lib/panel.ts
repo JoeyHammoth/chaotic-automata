@@ -52,6 +52,14 @@ export interface QuantileScaling {
   values: [number, number][];
 }
 
+export interface CutoffFitEntry {
+  lattice: number;
+  alpha: number;
+  scale: number;
+  tail: number;
+  distance: number;
+}
+
 export interface HeritageDocument {
   version: number;
   generator: string;
@@ -73,6 +81,11 @@ export interface HeritageDocument {
       scan: [number, number][];
       curves: CollapseCurve[];
       quantiles: QuantileScaling[];
+      likelihood: {
+        dimension: number;
+        xmin: number;
+        fits: CutoffFitEntry[];
+      } | null;
     } | null;
   };
 }
@@ -161,6 +174,25 @@ export function collapseClaim(document: HeritageDocument): string {
     `${highest.toFixed(2)} (best ${cutoff.dimension.toFixed(2)} at ` +
     `${cutoff.residual.toFixed(2)}), so the three sizes do not identify one.` +
     growth
+  );
+}
+
+/** The cutoff the likelihood identifies, beside the scan that cannot. */
+export function likelihoodClaim(document: HeritageDocument): string {
+  const cutoff = document.collapse.cutoff;
+  if (!cutoff) return '';
+  const { likelihood } = cutoff;
+  if (!likelihood) return 'The cutoff was scanned as an overlay parameter only.';
+  const scales = likelihood.fits.map((fit) => Math.round(fit.scale).toLocaleString('en-US'));
+  const plain = document.lattices.map((entry) => entry.fit.distance);
+  const fitted = likelihood.fits.map((fit) => fit.distance);
+  return (
+    `A power law with an exponential cutoff, fitted by maximum likelihood at xmin = ` +
+    `${likelihood.xmin}, puts the scale at ${scales.join(', ')} topplings, which is ` +
+    `L^${likelihood.dimension.toFixed(2)}. Its KS distance is ` +
+    `${Math.min(...fitted).toFixed(3)}–${Math.max(...fitted).toFixed(3)} against ` +
+    `${Math.min(...plain).toFixed(3)}–${Math.max(...plain).toFixed(3)} for the same counts ` +
+    'without a cutoff.'
   );
 }
 

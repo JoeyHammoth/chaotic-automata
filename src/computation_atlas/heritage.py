@@ -252,6 +252,7 @@ def build(
     collapsed = toolkit.collapse(pooled, dimension=DIMENSION, exponent=exponent)
     # A cutoff dimension needs at least two lattices to be a scan rather than a single point.
     cutoff = toolkit.cutoff_scan(pooled, exponent=exponent) if len(pooled) > 1 else None
+    scaling = toolkit.cutoff_scaling(pooled, xmin=XMIN) if len(pooled) > 1 else None
     quantiles = toolkit.quantile_scaling(pooled) if len(pooled) > 1 else ()
     return {
         "version": PRODUCT_VERSION,
@@ -281,6 +282,22 @@ def build(
                     {"lattice": curve.size, "points": [list(point) for point in curve.points]}
                     for curve in cutoff.curves
                 ],
+                "likelihood": None
+                if scaling is None
+                else {
+                    "dimension": scaling.dimension,
+                    "xmin": scaling.xmin,
+                    "fits": [
+                        {
+                            "lattice": size,
+                            "alpha": fitted.alpha,
+                            "scale": fitted.scale,
+                            "tail": fitted.tail,
+                            "distance": fitted.distance,
+                        }
+                        for size, fitted in scaling.fits
+                    ],
+                },
                 "quantiles": [
                     {
                         "quantile": row.quantile,

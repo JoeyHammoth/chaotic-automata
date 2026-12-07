@@ -16,6 +16,9 @@ The pieces, all deterministic for a seed:
 - :func:`interval`, a percentile bootstrap of the exponent at the fitted threshold, which is how
   well the number is known rather than whether the tail could have come from a power law, and whose
   coverage is tested against seeded samples of a known exponent
+- :func:`cutoff_fit`, the same likelihood with an exponential cutoff, ``s**-alpha exp(-s / s_c)``,
+  which reports the scale a finite-size collapse is trying to see rather than the scatter of an
+  overlay that can always be tuned
 
 The p-value is conditional on ``xmin``. A far tail with twenty points cannot separate an exponential
 from a power law, so :func:`fit` refuses a tail below ``min_tail_fraction`` instead of reporting a
@@ -30,7 +33,7 @@ import random
 from bisect import bisect_left, bisect_right
 from collections import Counter
 from dataclasses import dataclass
-from math import log, log10, sqrt
+from math import exp, fsum, log, log10, sqrt
 
 from .metrics import Interval
 
@@ -503,6 +506,222 @@ def _curves(
             points.append((centre / size**dimension, item.density * centre ** (exponent - 1.0)))
         curves.append(Curve(size=size, points=tuple(points)))
     return tuple(curves)
+
+
+@dataclass(frozen=True)
+class CutoffFit:
+    """A power law with an exponential cutoff: the exponent, the scale, and the distance."""
+
+    alpha: float
+    scale: float
+    xmin: int
+    tail: int
+    distance: float
+
+    def describe(self) -> str:
+        return (
+            f"alpha = {self.alpha:.3f} above xmin = {self.xmin}, cutoff scale {self.scale:.0f}, "
+            f"tail {self.tail}, KS = {self.distance:.3f}"
+        )
+
+
+#: Terms summed exactly before the normaliser's tail is integrated.
+WEIGHTED_TERMS = 64
+
+#: A scale this short is summed term by term instead of integrated.
+SHORT_SCALE = 120.0
+
+#: Simpson steps on the log grid the normaliser's tail is integrated over.
+QUADRATURE = 600
+
+
+def weighted(alpha: float, scale: float, xmin: int) -> float:
+    """``sum_{k >= xmin} k**-alpha exp(-k / scale)``, the discrete cutoff model's normaliser.
+
+    A short scale is summed term by term, because the terms fall inside a few hundred integers.
+    A long one is summed to ``xmin + 64`` and integrated past that on the log grid
+    ``x = K exp(u)``, where the integrand is smooth at every scale and six hundred steps resolve
+    it; the integral is closed by Euler-Maclaurin. Against a term-by-term sum continued until the
+    terms vanish, this reproduces the normaliser to one part in 1e8 at 130, 1000, 5000 and 50000,
+    so a likelihood difference between two fits is not the quadrature's.
+    """
+    if not alpha > 0.0:
+        raise ValueError("alpha must be positive")
+    if not scale > 0.0:
+        raise ValueError("scale must be positive")
+    if xmin < 1:
+        raise ValueError("xmin must be at least 1")
+    if scale <= SHORT_SCALE:
+        total = 0.0
+        k = xmin
+        while True:
+            term = k**-alpha * exp(-k / scale)
+            total += term
+            if term / total < 1e-16:
+                break
+            k += 1
+        ratio = exp(-1.0 / scale)
+        return total + term * ratio / (1.0 - ratio)
+
+    split = xmin + WEIGHTED_TERMS
+    head = fsum(k**-alpha * exp(-k / scale) for k in range(xmin, split))
+    top = log(1.0 + 40.0 * scale / split)
+    step = top / QUADRATURE
+
+    def body(u: float) -> float:
+        x = split * exp(u)
+        return x ** (1.0 - alpha) * exp(-x / scale)
+
+    part = body(0.0) + body(top)
+    for index in range(1, QUADRATURE):
+        part += (4.0 if index % 2 else 2.0) * body(index * step)
+    edge = split**-alpha * exp(-split / scale)
+    return head + part * step / 3.0 + 0.5 * edge + (alpha / split + 1.0 / scale) * edge / 12.0
+
+
+def cutoff_distance(
+    sizes: tuple[int, ...] | list[int], alpha: float, scale: float, xmin: int
+) -> float:
+    """The discrete KS distance between the sample above ``xmin`` and the cutoff model.
+
+    The same walk as :func:`distance`, and for the same reason: both sides step at the integers, so
+    the gap is read at the jumps rather than at the observations.
+    """
+    values = sorted(size for size in sizes if size >= xmin)
+    if not values:
+        raise ValueError("no size is at or above xmin")
+    total = weighted(alpha, scale, xmin)
+    count = len(values)
+    seen = 0
+    mass = 0.0
+    previous = xmin - 1
+    worst = 0.0
+    for value in sorted(set(values)):
+        while seen < count and values[seen] == value:
+            seen += 1
+        if value - previous <= WEIGHTED_TERMS:
+            mass += fsum(k**-alpha * exp(-k / scale) for k in range(previous + 1, value + 1))
+        else:
+            # A wide gap is closed from the normaliser rather than walked: a sample can hold a
+            # single draw an order of magnitude above its neighbours, and the walk would cost
+            # every integer between them.
+            mass = total - weighted(alpha, scale, value + 1)
+        gap = abs(seen / count - mass / total)
+        if gap > worst:
+            worst = gap
+        previous = value
+    return worst
+
+
+def _golden(function, low: float, high: float, *, tolerance: float) -> float:
+    """Golden-section search for a maximum on ``[low, high]``; no derivative is taken."""
+    ratio = (sqrt(5.0) - 1.0) / 2.0
+    left = high - ratio * (high - low)
+    right = low + ratio * (high - low)
+    at_left, at_right = function(left), function(right)
+    while high - low > tolerance:
+        if at_left >= at_right:
+            high, right, at_right = right, left, at_left
+            left = high - ratio * (high - low)
+            at_left = function(left)
+        else:
+            low, left, at_left = left, right, at_right
+            right = low + ratio * (high - low)
+            at_right = function(right)
+    return left if at_left >= at_right else right
+
+
+def cutoff_fit(
+    sizes: tuple[int, ...] | list[int],
+    *,
+    xmin: int,
+    low: float | None = None,
+    high: float | None = None,
+) -> CutoffFit:
+    """Fit ``p(s) proportional to s**-alpha exp(-s / scale)`` above ``xmin`` by maximum likelihood.
+
+    The exponent is maximised inside each scale, and the scale is then searched on a log grid, so
+    the pair reported is the joint maximum to 1e-4 in the exponent and 0.2% in the scale. The grid
+    runs from ``max / 1000`` to ``20 max``: the sandpile's scale sits near a fifth of its largest
+    avalanche, and a grid that stopped at the maximum would report a boundary as a measurement.
+
+    The family is not a claim that this is the distribution. It is how the cutoff gets a number:
+    the scale is the thing a finite-size collapse is looking for, and :func:`cutoff_distance` says
+    whether the family describes these counts at all, so neither the scale nor the collapse is
+    asked to carry that on its own.
+
+    The exponent is searched down to 0.2 as well as up, because a per-decade density that barely
+    falls is a solution of this family: on the 64 lattice the counts want an exponent at the
+    floor of one, and a fit that stopped there would report a boundary as a measurement.
+    """
+    values = [size for size in sizes if size >= xmin]
+    if len(values) < MIN_TAIL:
+        raise ValueError(f"a tail of {len(values)} sizes is below the {MIN_TAIL} needed")
+    if xmin < 1:
+        raise ValueError("xmin must be at least 1")
+    logged = fsum(log(value) for value in values)
+    total = float(fsum(values))
+    count = len(values)
+    top = float(max(values))
+    floor = top / 1000.0 if low is None else low
+    ceiling = top * 20.0 if high is None else high
+    if not 0.0 < floor < ceiling:
+        raise ValueError("the scale grid must be positive and increasing")
+
+    def likelihood(candidate: float, scale: float) -> float:
+        return -count * log(weighted(candidate, scale, xmin)) - candidate * logged - total / scale
+
+    def profile(log_scale: float) -> tuple[float, float, float]:
+        scale = exp(log_scale)
+        exponent = _golden(lambda a: likelihood(a, scale), 0.2, 6.0, tolerance=1e-4)
+        return exponent, scale, likelihood(exponent, scale)
+
+    log_scale = _golden(lambda value: profile(value)[2], log(floor), log(ceiling), tolerance=2e-3)
+    exponent, scale, _ = profile(log_scale)
+    return CutoffFit(
+        alpha=exponent,
+        scale=scale,
+        xmin=xmin,
+        tail=count,
+        distance=cutoff_distance(values, exponent, scale, xmin),
+    )
+
+
+@dataclass(frozen=True)
+class CutoffScaling:
+    """Every lattice's cutoff fit, and the slope of ``ln scale`` against ``ln L``."""
+
+    dimension: float
+    xmin: int
+    fits: tuple[tuple[int, CutoffFit], ...]
+
+
+def cutoff_scaling(
+    samples: dict[int, tuple[int, ...] | list[int]], *, xmin: int
+) -> CutoffScaling:
+    """Fit the cutoff at every lattice and measure how its scale grows with ``L``.
+
+    The slope estimates the cutoff dimension, ``s_c ~ L**D``, with no overlay and no fitted
+    exponent: each lattice's scale is a maximum-likelihood estimate from that lattice's counts.
+    Three lattices are two degrees of freedom, so the per-lattice fits are returned beside the
+    slope rather than summarised into it.
+    """
+    if len(samples) < 2:
+        raise ValueError("at least two lattice sizes are needed")
+    rows = []
+    for size, sizes in sorted(samples.items()):
+        if size < 1:
+            raise ValueError("sizes must be at least 1")
+        rows.append((size, cutoff_fit(sizes, xmin=xmin)))
+    xs = [log(size) for size, _ in rows]
+    ys = [log(fitted.scale) for _, fitted in rows]
+    mean_x = sum(xs) / len(xs)
+    mean_y = sum(ys) / len(ys)
+    numerator = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, ys, strict=True))
+    denominator = sum((x - mean_x) ** 2 for x in xs)
+    if denominator == 0.0:
+        raise ValueError("every lattice is the same size")
+    return CutoffScaling(dimension=numerator / denominator, xmin=xmin, fits=tuple(rows))
 
 
 @dataclass(frozen=True)

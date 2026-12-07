@@ -19,6 +19,9 @@ test('the collapse is drawn from the product, not recomputed', async ({ page }) 
   await expect(page.locator('#collapse-claim')).toContainText('64², 128², 256²');
   await expect(page.locator('#collapse-claim')).toContainText('95th percentile');
   await expect(page.locator('#collapse-claim')).toContainText('do not identify one');
+  await expect(page.locator('#cutoff-claim')).toContainText('exponential cutoff');
+  await expect(page.locator('#cutoff-claim')).toContainText('L^2.55');
+  await expect(page.locator('#cutoff-claim')).toContainText('16,337');
 });
 
 test('the same counts are fitted at three thresholds', async ({ page }) => {

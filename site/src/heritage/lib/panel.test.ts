@@ -6,6 +6,7 @@ import {
   fitRows,
   formatInterval,
   formatTail,
+  likelihoodClaim,
   provenance,
   thresholdClaim,
   thresholdRows,
@@ -79,6 +80,14 @@ const document: HeritageDocument = {
         { quantile: 0.95, exponent: 1.793, values: [[64, 1822]] },
         { quantile: 0.99, exponent: 2.141, values: [[64, 4399]] },
       ],
+      likelihood: {
+        dimension: 2.55,
+        xmin: 10,
+        fits: [
+          { lattice: 64, alpha: 0.996, scale: 2723, tail: 11296, distance: 0.0105 },
+          { lattice: 128, alpha: 1.06, scale: 16337, tail: 11753, distance: 0.0075 },
+        ],
+      },
     },
   },
 };
@@ -132,6 +141,27 @@ describe('the heritage panel', () => {
     const without = { ...document, collapse: { ...document.collapse, cutoff: null } };
     expect(collapseClaim(without)).toContain('RMS scatter 0.29');
     expect(collapseClaim(without)).not.toContain('Scanning the cutoff dimension');
+  });
+
+  it('states the cutoff the likelihood identifies, with its distance', () => {
+    const claim = likelihoodClaim(document);
+    expect(claim).toContain('2,723, 16,337');
+    expect(claim).toContain('L^2.55');
+    expect(claim).toContain('0.007–0.011');
+    expect(claim).toContain('0.118–0.135');
+  });
+
+  it('says only that the cutoff was scanned when no likelihood fit exists', () => {
+    const cutoff = document.collapse.cutoff;
+    if (!cutoff) throw new Error('the fixture carries a cutoff');
+    const without = {
+      ...document,
+      collapse: { ...document.collapse, cutoff: { ...cutoff, likelihood: null } },
+    };
+    expect(likelihoodClaim(without)).toContain('scanned');
+    expect(likelihoodClaim(without)).not.toContain('L^');
+    const none = { ...document, collapse: { ...document.collapse, cutoff: null } };
+    expect(likelihoodClaim(none)).toBe('');
   });
 
   it('falls back to the first lattice when the chosen one is absent', () => {
