@@ -833,10 +833,22 @@ resamples, `xmin = 4`:
 At 600 sizes the interval covers 29 of 30 at all three exponents, so the calibration is not a
 property of 1.5 alone. At 150 -- a short tail, though still well above the 30-point floor -- coverage
 falls to 26 or 27 of 30, about five points below nominal, and the width grows with the exponent
-because a steeper tail carries fewer distinct sizes per decade. `interval`'s docstring says both: read
-a 150-point tail's width as optimistic, and expect a steeper exponent to need more avalanches for the
-same precision. The test covers 1.5 and 2.0 at 600 sizes, since one exponent could not tell a correct
-interval from one tuned to 1.5.
+because a steeper tail carries fewer distinct sizes per decade. The test covers 1.5 and 2.0 at 600
+sizes, since one exponent could not tell a correct interval from one tuned to 1.5.
+
+**The shortfall is the estimate's bias, not the interval's width.** Over the same thirty seeds the
+maximum-likelihood estimate at 150 sizes averages 1.3059, 1.5099 and 2.0192 against 1.3, 1.5 and 2.0:
+high by 0.006, 0.010 and 0.019, between a fifth and a quarter of its own standard error (0.0279,
+0.0464, 0.0926) and 5 to 6 percent of the interval's half-width. A resampling interval is centred on
+that estimate, so it misses the exponent downward by the same shift, which is where the three points
+go; at 600 sizes the bias is at most 0.002 and coverage is nominal. A bias-corrected (BCa) interval
+was measured as the alternative rather than assumed: it corrects skew and median bias, not a shifted
+point estimate, and it left the 150-size count where it was (27 of 30 at both 1.3 and 1.5). At 600 it
+moved 29 of 30 to 30 of 30 -- one interval in thirty -- for a leave-one-out refit on every call and a
+normal quantile to carry, which is not worth its cost. So the percentile interval stands, the bias is
+reported instead, and `interval`'s docstring says what that changes: a 150-point tail's interval is an
+interval on the estimate, not on the exponent. A test pins the bias itself over the same thirty
+seeds, so the explanation cannot drift away from the numbers it explains.
 
 The same module carries the lab's plotting pieces. `histogram` bins sizes geometrically and reports a
 density per decade, so bins can be compared; `least_squares` reproduces the old log-count line, and
