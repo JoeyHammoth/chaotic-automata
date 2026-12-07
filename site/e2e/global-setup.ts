@@ -4,7 +4,13 @@ import { chromium } from '@playwright/test';
 // pre-bundled. That reload lands mid-navigation for whichever test happens to be first, which is
 // why one test per run used to fail with `net::ERR_ABORTED` and a different one each time. Warming
 // the pages here moves that reload into setup, where it costs a second instead of a test.
-const PAGES = ['/hashlife.html', '/verifier.html', '/inspector.html', '/stress.html'];
+const PAGES = [
+  '/hashlife.html',
+  '/verifier.html',
+  '/inspector.html',
+  '/stress.html',
+  '/heritage.html',
+];
 
 export default async function globalSetup(): Promise<void> {
   const base = process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:5173';
