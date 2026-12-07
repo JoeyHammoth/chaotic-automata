@@ -54,6 +54,22 @@ def test_rule_36_is_recovered_by_both_detectors() -> None:
     assert panel["fields"]["filtered"] is not None
 
 
+def test_rule_18_ships_the_wall_null_the_page_states() -> None:
+    panel = build(18, width=64, steps=40, seed=3)
+    walls = panel["kinks"]
+    assert walls is not None
+    assert walls["period"] == 2
+    assert len(walls["real"]) == len(walls["null"]) == walls["seeds"]
+    hits = sum(1 for value in walls["null"] if value >= walls["real_mean"])
+    assert walls["false_positive_rate"] == hits / walls["seeds"]
+    separates = walls["real_mean"] > walls["null_mean"]
+    assert walls["passes"] == (separates and walls["false_positive_rate"] <= walls["alpha"])
+
+
+def test_a_rule_without_a_period_ships_no_wall_claim() -> None:
+    assert build(30, width=64, steps=40, seed=3)["kinks"] is None
+
+
 def test_every_field_decodes_to_the_window_the_metadata_claims() -> None:
     panel = build(18, width=64, steps=40, seed=5)
     width, rows = panel["width"], panel["steps"] + 1 - panel["settle"]

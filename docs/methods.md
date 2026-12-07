@@ -238,6 +238,17 @@ domain the cells the pattern does not explain, for a region domain the wall colu
 `null`, with a sentence saying so, when there is no domain: rule 30 shows an empty pane and no
 particle list rather than an invented one.
 
+The document also carries the wall statistic and the shuffled-time null it is judged against, at
+the window and period it was measured at: rule 18 ships its twenty real counts, its twenty null
+counts and the rate they imply -- 4.75 events per window against 0.45, no null of twenty
+reaching the real mean at `alpha = 0.05`. The page prints that rate because the criterion is
+"no spurious particles above the stated false-positive rate", and a rate kept in a document
+cannot be checked against the picture beside it. A rule whose walls never hold and then move
+ships the payload too, with zero events and every null matching: that is how rule 36's page says
+no wall does, instead of saying nothing. The calibration is forty tilings of the window, so the
+product now takes 60 s to rebuild where the fields alone took 1.5 s; the byte comparison is
+unchanged and still runs on every test.
+
 **Particles need a domain to exist first.** Connected components of an unfiltered field are the
 chaotic sea: rule 30's raw field is one component 256 rows tall. A `Report` therefore reports tracks
 (lifetime and drift) only when it also has a domain to filter with, and reports none otherwise. Both
@@ -267,8 +278,8 @@ them -- twenty seeds at 96 x 64 give a mean of 2.75 events (min 1), at 128 x 96 
 tiling needs only the period, which the null keeps, so the same statistic on shuffled rows falls to
 0.35 and 0.45 and no null of twenty reaches the real mean at either size. So the claim rule 18 was
 missing is not a periodic particle but a wall that holds and then moves, which is what its kinks do.
-`particle_count` is unchanged: the two statistics answer different questions, and the panel still
-reports the periodic one.
+`particle_count` is unchanged: the two statistics answer different questions, and the panel
+reports both -- the periodic tracks it always drew, and the wall count with its null.
 
 **The Rule 90 oracle fixes its own geometry.** One cell on a 65-cell torus for 32 steps: cell `d` at
 time `t` is `C(t, (t+d)/2) mod 2` when `t+d` is even, and zero otherwise. A random row would test

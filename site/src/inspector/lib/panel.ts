@@ -39,6 +39,19 @@ export interface PanelCollision {
   outputs: number[];
 }
 
+export interface PanelKink {
+  period: number;
+  hold: number;
+  seeds: number;
+  alpha: number;
+  real: number[];
+  null: number[];
+  real_mean: number;
+  null_mean: number;
+  false_positive_rate: number;
+  passes: boolean;
+}
+
 export interface PanelRule {
   version: number;
   rule: number;
@@ -51,6 +64,7 @@ export interface PanelRule {
   claim: PanelClaim | null;
   periodic: PanelDomain | null;
   region: PanelRegion | null;
+  kinks: PanelKink | null;
   encodings: Record<string, string>;
   fields: { raw: string; filtered: string | null; complexity: string; damage: string };
   tracks: PanelTrack[];

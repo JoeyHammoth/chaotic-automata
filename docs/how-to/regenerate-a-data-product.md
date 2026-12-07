@@ -12,7 +12,7 @@ marks as unfinished; the times are that machine, so yours will differ.
 
 | Product | Committed files | Producer | Cost in this checkout |
 |---|---|---|---|
-| `inspector/` | `panel.json`, 112 KB | `python -m computation_atlas.panel` | 1.5 s |
+| `inspector/` | `panel.json`, 109 KB | `python -m computation_atlas.panel` | 60 s |
 | `stress/` | `panel.json`, 64 KB | `python -m computation_atlas.stress` | 38 s |
 | `noise/` | `manifest.json`, `survival-0.bin` … `survival-3.bin`, 72 KB | `python -m computation_atlas.noise` | 78 s |
 | `verifier/` | `manifest.json`, `cryptid-ladder.json`, 32 KB | `python -m computation_atlas.verifier` | 6 min 10 s on 16 cores: 2.9 million machines decided in 16 processes, four 10^9-step walks on the mirror |

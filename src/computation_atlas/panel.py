@@ -9,6 +9,10 @@ document itself because a reader that has to guess an encoding is a reader that 
 The filtered field is the domain *residue*: for a periodic domain, the cells the pattern does not
 explain; for a region domain, the wall columns plus any violation. When there is no domain the
 document says ``null`` rather than shipping a field that would invent structure.
+
+The wall statistic travels with the shuffled-time null it is judged against, because the
+page states the false-positive rate: a rate that lived only in a document could not be
+checked against the picture beside it.
 """
 
 from __future__ import annotations
@@ -23,6 +27,7 @@ from .inspector import (
     Domain,
     PhaseDomain,
     Rule1D,
+    calibrate_kinks,
     elementary,
     filtered_field,
     from_number,
@@ -34,7 +39,7 @@ from .inspector import (
     track,
 )
 
-PANEL_VERSION = 1
+PANEL_VERSION = 2
 DEFAULT_RULES = (18, 30, 36)
 ENCODINGS = {
     "bits": "base64, row-major, low bit first, each row padded to a byte",
@@ -127,6 +132,31 @@ def _region_payload(region: PhaseDomain | None) -> dict[str, object] | None:
     }
 
 
+def _kinks_payload(
+    number: int, *, width: int, steps: int, seed: int, settle: int
+) -> dict[str, object] | None:
+    """The wall statistic with its shuffled-time null, or ``None`` when there is no period.
+
+    A rule with no region domain has no period to tile a null at, so there is nothing to
+    calibrate and the page says nothing rather than showing a zero it did not measure.
+    """
+    found = calibrate_kinks(number, width=width, steps=steps, seed=seed, settle=settle)
+    if found.period < 2:
+        return None
+    return {
+        "period": found.period,
+        "hold": found.hold,
+        "seeds": found.seeds,
+        "alpha": found.alpha,
+        "real": list(found.real),
+        "null": list(found.null),
+        "real_mean": found.real_mean,
+        "null_mean": found.null_mean,
+        "false_positive_rate": found.false_positive_rate,
+        "passes": found.passes,
+    }
+
+
 def build(
     number: int,
     *,
@@ -137,7 +167,11 @@ def build(
     radius: int = 1,
     min_cells: int = 2,
 ) -> dict[str, object]:
-    """One rule's panel document. Same arguments, same bytes: the seed travels with the figures."""
+    """One rule's panel document. Same arguments, same bytes: the seed travels with the figures.
+
+    The wall statistic's shuffled-time null is calibrated at the same window, except for a
+    radius-2 rule, which that calibration does not cover.
+    """
     rule = elementary(number) if radius == 1 else from_number(number, radius)
     rows = spacetime(rule, width, steps, seed)
     observed = rows[settle:]
@@ -146,6 +180,11 @@ def build(
     residue = filtered_field(observed, domain, region)
     tracked = track(residue, min_cells=min_cells) if residue is not None else None
     states = local_causal_states(rows)
+    kinks = (
+        _kinks_payload(number, width=width, steps=steps, seed=seed, settle=settle)
+        if radius == 1
+        else None
+    )
 
     return {
         "version": PANEL_VERSION,
@@ -163,6 +202,7 @@ def build(
         "claim": _claim_payload(number),
         "periodic": _domain_payload(domain),
         "region": _region_payload(region),
+        "kinks": kinks,
         "encodings": ENCODINGS,
         "fields": {
             "raw": pack_bits(observed),
