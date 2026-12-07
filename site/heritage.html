@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Computation Atlas — Heritage</title>
+    <meta
+      name="description"
+      content="The original sandpile lab's least-squares fit beside a discrete maximum-likelihood fit on the same avalanche counts, with the finite-size collapse across three lattices and every run's seed."
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Heritage</h1>
+        <p class="lede">
+          Where this began: an abelian sandpile, and the least-squares line the lab drew through its
+          avalanche counts. The line is still drawn below, on the same counts as a discrete
+          maximum-likelihood fit, so the difference between describing a histogram and identifying a
+          distribution is visible rather than asserted.
+        </p>
+      </header>
+
+      <p id="error" class="error" role="alert" hidden></p>
+
+      <section class="panel" aria-labelledby="fits-heading">
+        <h2 id="fits-heading">Two fits, one sample</h2>
+        <p class="lede">
+          Counts per decade against avalanche size, both axes logarithmic. The binned counts are the
+          kernel's topplings per drop, pooled over two recorded seeds. The solid line is the fitted
+          power law and the dashed line is the heritage fit — a straight line through
+          <code>log10(count)</code> against <code>log10(size)</code>, pulled up by the bulk at small
+          sizes.
+        </p>
+        <div class="controls">
+          <label for="lattice">Lattice</label>
+          <select id="lattice" name="lattice"></select>
+          <span class="spacer"></span>
+          <span class="status" id="fit-note">a drop that topples nothing is not an avalanche</span>
+        </div>
+        <figure class="pane">
+          <canvas
+            id="fit-chart"
+            width="820"
+            height="420"
+            role="img"
+            aria-label="Avalanche counts per decade against size on log axes, with the binned counts, the fitted power law and the least-squares line"
+          ></canvas>
+          <figcaption id="fit-caption">
+            Binned counts, the maximum-likelihood power law and the least-squares line, on one sample.
+          </figcaption>
+        </figure>
+        <div class="table-scroll">
+          <table class="data">
+            <caption>
+              The same counts fitted both ways. The interval is the exponent's percentile bootstrap
+              at the stated threshold.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">lattice</th>
+                <th scope="col">avalanches</th>
+                <th scope="col">alpha (95%)</th>
+                <th scope="col">tail</th>
+                <th scope="col">KS</th>
+                <th scope="col">p</th>
+                <th scope="col">least-squares slope</th>
+              </tr>
+            </thead>
+            <tbody id="fit-table"></tbody>
+          </table>
+        </div>
+        <div id="fit-claim" class="claim"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="collapse-heading">
+        <h2 id="collapse-heading">Finite-size collapse</h2>
+        <p class="lede">
+          Each lattice's histogram rescaled by <code>size / L²</code> and
+          <code>density × s^alpha</code>, at the mean of the three fitted exponents. The exponents
+          are arguments to the collapse, not fitted by it: a collapse that chooses its own exponents
+          can always be made to overlay.
+        </p>
+        <figure class="pane">
+          <canvas
+            id="collapse-chart"
+            width="820"
+            height="380"
+            role="img"
+            aria-label="Rescaled avalanche densities for the three lattice sizes, on log axes"
+          ></canvas>
+          <figcaption>Three lattices rescaled onto one axis.</figcaption>
+        </figure>
+        <div id="collapse-claim" class="claim"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="lab-heading">
+        <h2 id="lab-heading">What the original lab did, and what changed</h2>
+        <p id="lab-note">
+          The lab's <code>topple</code> sets a site to <code>0</code> rather than subtracting the four
+          grains it gives away, so the pile is not conservative and mass is destroyed at every
+          toppling. Its counts are therefore not a clean power law, and the least-squares line
+          describes a histogram rather than identifying a distribution. This build keeps the lab's
+          question and replaces the fit: a discrete maximum-likelihood exponent over the Hurwitz zeta,
+          a discrete Kolmogorov–Smirnov distance, a refitting bootstrap for the p-value and a
+          percentile interval for the exponent.
+        </p>
+        <p>
+          The runs behind the figures come from <code>crates/ca-sandpile</code> — the kernel ADR 0006
+          chose — at 64², 128² and 256², two seeds each, 20,000 drops per seed after the fill. The
+          fits and the collapse are computed by <code>computation_atlas/heritage.py</code> and
+          committed as a product; the page draws what the product says and recomputes nothing.
+        </p>
+      </section>
+
+      <p class="status" id="provenance" aria-live="polite">loading the product…</p>
+      <p class="status">
+        <a href="/">Back to the atlas</a> · <a href="/inspector.html">Inspector</a> ·
+        <a href="/stress.html">Stress Lab</a>
+      </p>
+    </main>
+
+    <script type="module" src="/src/heritage/main.ts"></script>
+  </body>
+</html>

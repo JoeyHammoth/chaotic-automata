@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 // URL beside it, without anyone remembering to look. 820 is where the stress page's phase grid
 // becomes one column, so it is the narrowest width that still uses the wide layout.
 
-const pages = ['/', '/inspector.html', '/stress.html', '/verifier.html', '/hashlife.html'];
+const pages = ['/', '/inspector.html', '/stress.html', '/verifier.html', '/hashlife.html', '/heritage.html'];
 
 const widths = [
   { width: 320, height: 720 },

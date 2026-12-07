@@ -17,6 +17,7 @@ export default defineConfig({
         stress: 'stress.html',
         verifier: 'verifier.html',
         hashlife: 'hashlife.html',
+        heritage: 'heritage.html',
       },
     },
   },
