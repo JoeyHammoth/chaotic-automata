@@ -82,6 +82,12 @@ export interface PanelDocument {
   rules: PanelRule[];
 }
 
+/** The smallest and largest count in a seed sample, for showing the spread beside a mean. */
+export function countRange(values: number[]): string {
+  if (values.length === 0) return 'none';
+  return `${Math.min(...values)}\u2013${Math.max(...values)}`;
+}
+
 export function bytesFromBase64(encoded: string): Uint8Array {
   const binary = atob(encoded);
   const bytes = new Uint8Array(binary.length);

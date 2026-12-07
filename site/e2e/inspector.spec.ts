@@ -15,6 +15,7 @@ test('rule 18 draws four panes and a verified claim', async ({ page }) => {
   await expect(page.locator('#domain-summary')).toContainText(
     'nulls reach the real mean',
   );
+  await expect(page.locator('#domain-summary')).toContainText('per seed');
 });
 
 test('rule 30 is labelled with no decomposition and draws no particles', async ({ page }) => {
