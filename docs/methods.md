@@ -253,11 +253,22 @@ wall count (6.12 per row, worst 7.8%), and the residue becomes 28 tracks, 18 of 
 eight rows and several span the whole window. The kinks are persistent objects, not tiling noise.
 
 Most of them are not periodic: the walls perform a random walk, so only 4 tracks measure a period
-and 2 of those are long-lived. The claim is still the null-calibrated `particle_count`, not a track
-count, and rule 18 has to earn it against shuffled time. At the panel's 128 x 96 window the same
-filter leaves 12 tracks, 7 of them long-lived; the one-side mask leaves 25 at 256 cells against the
-page's 28, so the two readings no longer differ by an order of magnitude. Spatial periods and the
-collision table are #50.
+and 2 of those are long-lived. `particle_count` therefore reads zero on rule 18, and it should: it
+wants one drift for a whole track, and a wall that stands still and then jumps has none. At the
+panel's 128 x 96 window the same filter leaves 12 tracks, 7 of them long-lived; the one-side mask
+leaves 25 at 256 cells against the page's 28, so the two readings no longer differ by an order of
+magnitude. Spatial periods and the collision table are #50.
+
+**Rule 18's particles are walls that hold still and then move.** `wall_events` counts the transition
+`particle_count` cannot express: a wall whose displacement is zero for eight consecutive rows and
+nonzero on the next, matched to the nearest wall within three cells on the ring. Every seed carries
+them -- twenty seeds at 96 x 64 give a mean of 2.75 events (min 1), at 128 x 96 a mean of 4.75 (min
+2) -- and a shuffled-time null can actually be evaluated here, unlike on the panel's residue: the
+tiling needs only the period, which the null keeps, so the same statistic on shuffled rows falls to
+0.35 and 0.45 and no null of twenty reaches the real mean at either size. So the claim rule 18 was
+missing is not a periodic particle but a wall that holds and then moves, which is what its kinks do.
+`particle_count` is unchanged: the two statistics answer different questions, and the panel still
+reports the periodic one.
 
 **The Rule 90 oracle fixes its own geometry.** One cell on a 65-cell torus for 32 steps: cell `d` at
 time `t` is `C(t, (t+d)/2) mod 2` when `t+d` is even, and zero otherwise. A random row would test

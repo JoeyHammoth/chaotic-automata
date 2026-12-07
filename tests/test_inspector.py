@@ -15,6 +15,7 @@ import pytest
 from computation_atlas.inspector import (
     NO_DECOMPOSITION,
     calibrate,
+    calibrate_kinks,
     chi2_critical,
     claim,
     domain_tiling,
@@ -37,6 +38,7 @@ from computation_atlas.inspector import (
     spatial_machine,
     state_separation,
     track,
+    wall_events,
 )
 
 WIDTH = 128
@@ -281,6 +283,25 @@ def test_calibration_reports_no_separation_rather_than_a_pass() -> None:
     report = calibrate(36, width=96, steps=64, seeds=20)
     assert not report.separates
     assert not report.passes
+
+
+def test_walls_that_hold_and_then_move_need_both() -> None:
+    rows = spacetime(elementary(18), 96, 64, 11)[8:]
+    assert wall_events(rows, period=2) > 0
+    # a still field has no walls to move, and a period of one is not a tiling
+    assert wall_events([bytes(96)] * 56, period=2) == 0
+    with pytest.raises(ValueError):
+        wall_events(rows, period=1)
+
+
+def test_the_wall_statistic_separates_rule_18_from_shuffled_time() -> None:
+    # The tiling needs only the period, so the shuffled-time null is defined on a field whose
+    # domain inference fails -- the comparison the panel's residue cannot make.
+    report = calibrate_kinks(18, width=96, steps=64, seeds=8)
+    assert report.separates
+    assert report.passes
+    assert report.real_mean > report.null_mean
+    assert report.false_positive_rate <= report.alpha
 
 
 def test_a_phase_flip_costs_one_wall_and_no_violations() -> None:
