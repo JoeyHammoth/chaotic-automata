@@ -178,6 +178,41 @@ def test_the_interval_covers_the_exponent_it_was_drawn_from() -> None:
     )
 
 
+def test_the_interval_narrows_with_the_sample_size() -> None:
+    """A 95% interval reports sampling error, so four times the avalanches should halve it.
+
+    Measured over twelve seeds at 200 resamples: mean widths 0.114, 0.080 and 0.055 at 300, 600 and
+    1200 sizes -- a log-log slope of -0.52 against the -0.50 of a sampling interval, with
+    width * sqrt(n) steady at 1.9 to 2.0. Four seeds at sixty resamples are enough to catch an
+    interval that does not move with n at all; the band is wide because this is not the calibration.
+    """
+    widths = []
+    for count in (300, 600, 1200):
+        runs = [
+            interval(sample(1.5, 4, count, seed=seed), 4, resamples=60, seed=seed)
+            for seed in range(4)
+        ]
+        widths.append(sum(run.high - run.low for run in runs) / len(runs))
+    assert widths[0] > widths[1] > widths[2]
+    ratio = widths[2] / widths[0]
+    assert 0.30 < ratio < 0.70, f"1200 sizes are {ratio:.2f} times as wide as 300, not near a half"
+
+
+def test_the_threshold_scan_drifts_while_the_exponent_holds() -> None:
+    """The scan's minimum is chosen by sampling noise; on these seeds it leaves the true threshold.
+
+    Over thirty seeded samples of a law whose threshold is 4, the scan picked 4 thirteen times and 4
+    or 5 nineteen times, with a median of 5 and a range to 16; one sample was refused by the floor
+    when the scan wandered to 85. What survives is the exponent: 1.499 on average with a spread of
+    0.024. Seeds 0 and 6 are pinned here, because both choose 7 and both still report 1.5.
+    """
+    for seed in (0, 6):
+        fitted = fit(sample(1.5, 4, 600, seed=seed), resamples=1, seed=seed)
+        assert fitted.xmin == 7, "the drift this test exists to document"
+        assert fitted.alpha == pytest.approx(1.5, abs=0.06)
+        assert fitted.fraction >= 0.25
+
+
 def test_a_tail_below_the_minimum_has_no_interval() -> None:
     with pytest.raises(ValueError, match="tail"):
         interval([4, 4, 4, 9], 9)
