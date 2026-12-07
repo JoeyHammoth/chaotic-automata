@@ -13,6 +13,7 @@ import random
 import pytest
 
 from computation_atlas.avalanches import (
+    alpha,
     collapse,
     compare,
     distance,
@@ -178,6 +179,22 @@ def test_the_interval_covers_the_exponent_it_was_drawn_from() -> None:
         assert covered >= 10, f"only {covered} of 12 alpha = {true} intervals held their exponent"
         width = sum(widths) / len(widths)
         assert narrow < width < wide, f"alpha = {true} averaged a width of {width:.3f}"
+
+
+def test_the_short_tail_estimate_sits_high_by_what_the_interval_misses() -> None:
+    """At 150 sizes the interval undercovers because the estimate is biased, not the width.
+
+    Over thirty seeded samples the maximum likelihood sits high by 0.006, 0.010 and 0.019 at 1.3,
+    1.5 and 2.0 -- about a fifth of its own standard error, and the shift an interval centred on it
+    inherits. A bias-corrected interval was measured and left the 150-size count at 27 of 30, so the
+    module reports the bias rather than correcting a width that is not where the points are lost.
+    """
+    for true, bias in ((1.3, 0.006), (1.5, 0.010), (2.0, 0.019)):
+        estimates = [alpha(sample(true, 4, 150, seed=seed), 4) for seed in range(30)]
+        measured = sum(estimates) / len(estimates) - true
+        assert measured == pytest.approx(bias, abs=0.005), (
+            f"alpha = {true} sat at {true + measured:.4f}"
+        )
 
 
 def test_the_interval_narrows_with_the_sample_size() -> None:
