@@ -288,11 +288,12 @@ def interval(
     un-rejected and still have an exponent known only to a tenth. The threshold is held fixed
     because re-selecting it inside every resample would fold the scan's own variability into the
     interval and then report that as sampling error in the exponent. Coverage was measured over
-    thirty seeded samples: 29 of 30 intervals hold the exponent at 600 sizes, 26 or 27 of 30 at 150.
-    The shortfall there is not the width but the estimate's bias -- at 150 sizes the maximum
-    likelihood sits high by 0.006 to 0.019 depending on the exponent, about a fifth of its standard
-    error, and the interval is centred on it -- so read a 150-point tail's interval as one on the
-    estimate rather than on the exponent.
+    thirty seeded samples: 29 of 30 hold the exponent at 600 sizes, 26 or 27 of 30 at 150.
+    Five hundred seeds give 0.946 +/- 0.010 at 600 sizes and 0.922 +/- 0.012 at 150, so the
+    short tail is about three points below nominal. The estimate's bias does not explain that:
+    at 150 sizes it is a fifth of a standard error, worth about half a point, and
+    bias-corrected and jackknife-shifted intervals both left the rate where it was. A
+    150-point tail's interval is therefore reported as an interval on the estimate.
 
     ``mean`` is the point estimate on the sample itself, not the mean of the resamples, so the
     interval is always read around the number the fit actually reported.
