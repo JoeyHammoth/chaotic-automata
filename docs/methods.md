@@ -748,8 +748,9 @@ Shalizi and Newman (2009) give for integer data, and has no dependencies. Four p
   ln x`, maximised over the Hurwitz zeta by golden-section search. The zeta is summed to 100 terms
   and closed by Euler-Maclaurin; it reproduces `zeta(1.5, 1)` to `1e-11`.
 - **Threshold.** With `xmin = None` the fit scans every size that leaves at least 30 points and keeps
-  the smallest distance, a minimum set by sampling noise rather than a recovered threshold: the chosen
-  `xmin` drifts upward while the exponent does not (measured below).
+  the smallest threshold whose distance is within one standard error of the smallest -- `0.2603 /
+  sqrt(n)`, the asymptotic spread of the KS statistic. Thresholds that close are indistinguishable at
+  that tail size, and taking the strict minimum let the noise choose (measured below).
 - **Distance.** The discrete Kolmogorov-Smirnov statistic, evaluated at the jumps of the empirical
   and model step functions. Evaluating the continuous formula on integer data instead inflates the
   gap where ties are dense, at small `xmin`, and pushes the threshold upwards even with the correct
@@ -765,10 +766,13 @@ Measured on seeded samples of 600 sizes:
 |---|---|---|
 | discrete power law, `alpha = 1.5` above `xmin = 4` | automatic | `xmin = 4`, `alpha = 1.47`, KS 0.019, p 0.82 |
 | geometric, mean 10 | `xmin = 1` | p 0.00 — rejected |
-| geometric, mean 10 | automatic | tail 7% of the data — refused by the floor; without it, p 0.88 |
+| geometric, mean 10 | automatic | seed 11: `xmin = 10`, tail 41%, p 0.00 — rejected; seeds 13-15: tail 10-20% — refused by the floor |
 
-The last row is why the floor exists: at its own best threshold the control cannot be rejected, and a
-large p-value there is a statement about the tail's length, not about the distribution.
+The last row is why the floor still exists. The tolerance rule rejects the control on the draw where
+the scan stops early, but on others the only part of a geometric that resembles a power law is its far
+tail, and there the tail is too short to reject anything: seed 13 refuses at 19%, and with the floor
+lowered it reports p = 0.76. A large p-value on a short tail is a statement about the tail's length,
+not about the distribution.
 
 **The interval is over avalanches, and the p-value is not one.** `interval` resamples the tail with
 replacement and refits the exponent at the threshold the fit chose, then reports the percentile
@@ -785,7 +789,8 @@ contained 1.5. The mean width was 0.081, a bootstrap standard error of 0.021, ag
 the thirty point estimates actually scatter by: the interval reports the sampling error of this
 exponent rather than an arbitrary band. The test runs twelve of those seeds at sixty resamples and
 requires both that at least ten intervals cover and that the mean width stay between 0.03 and 0.15,
-so an interval too narrow to cover and one too wide to say anything both fail.
+so an interval too narrow to cover and one too wide to say anything both fail. The test also runs
+`alpha = 2.0` at 600 sizes with a band of 0.08 to 0.30, a steeper tail being wider at the same length.
 
 **The interval narrows as the square root of the sample.** Twelve seeds at 200 resamples, `alpha = 1.5`
 above `xmin = 4`:
@@ -802,17 +807,36 @@ should, rather than a number that merely looks narrow. The test takes four of th
 resamples and requires the twelve-hundred-size width to fall between 0.3 and 0.7 of the
 three-hundred-size one, so an interval that ignores the sample size fails.
 
-**The threshold scan is not a recovery, and the exponent does not wait on it.** The same thirty seeds,
-fitted automatically instead of at `xmin = 4`: the scan chose 4 thirteen times, 5 six times, and
-something between 6 and 16 ten times, so 19 of the 29 fits it made sat within one of the true
-threshold. One sample was refused -- seed 8, where the scan wandered to 85 and left a 19% tail -- and
-the floor did its job on it. The minimum the scan picks is set by sampling noise: on every seed
-inspected `D(4)` was within 0.012 of the smallest distance anywhere (seed 6: 0.0297 at 4 against a
-minimum of 0.0209 at 7), which is the size of the noise at 600 points. The exponent barely notices:
-mean 1.499, sd 0.024, range 1.444 to 1.560 across the 29 fits, because a threshold a few sizes too
-high still leaves a tail carrying the same slope. The scan is a candidate generator, not an estimate
-of where the power law starts; an exponent quoted as a result should be fitted at a threshold the
-analysis can defend, which is why the interval takes one rather than selecting it.
+**The threshold scan recovers the threshold once near-ties are resolved.** Taking the strict minimum,
+the same thirty seeds chose 4 thirteen times, 5 six times and 6 to 16 ten times, refused one sample
+after the scan wandered to 85, and left the exponent with a spread of 0.024. The minimum is set by
+sampling noise: on every seed inspected `D(4)` was within 0.012 of the smallest distance anywhere
+(seed 6: 0.0297 at 4 against 0.0209 at 7), about the standard error at 600 points, so the scan was
+choosing among thresholds the data cannot tell apart. Taking instead the smallest threshold whose
+distance is within one standard error of the minimum -- `0.2603 / sqrt(n)`, the asymptotic spread of
+the KS statistic -- the scan chose 4 on 29 of the 30 seeds and 5 on the other, refused none, and the
+exponent's spread fell to 0.019 with its mean unchanged at 1.499. So the scan is a recovery again,
+and both halves are pinned: the rule in `fit`, the result in a test over eight seeds.
+
+**Coverage holds away from the calibrated point, except at a short tail.** Thirty seeds each, 200
+resamples, `xmin = 4`:
+
+| exponent | sizes | coverage | mean width |
+|---|---|---|---|
+| 1.3 | 150 | 27/30 | 0.103 |
+| 1.3 | 600 | 29/30 | 0.048 |
+| 1.5 | 150 | 27/30 | 0.172 |
+| 1.5 | 600 | 29/30 | 0.081 |
+| 2.0 | 150 | 26/30 | 0.343 |
+| 2.0 | 600 | 29/30 | 0.162 |
+
+At 600 sizes the interval covers 29 of 30 at all three exponents, so the calibration is not a
+property of 1.5 alone. At 150 -- a short tail, though still well above the 30-point floor -- coverage
+falls to 26 or 27 of 30, about five points below nominal, and the width grows with the exponent
+because a steeper tail carries fewer distinct sizes per decade. `interval`'s docstring says both: read
+a 150-point tail's width as optimistic, and expect a steeper exponent to need more avalanches for the
+same precision. The test covers 1.5 and 2.0 at 600 sizes, since one exponent could not tell a correct
+interval from one tuned to 1.5.
 
 The same module carries the lab's plotting pieces. `histogram` bins sizes geometrically and reports a
 density per decade, so bins can be compared; `least_squares` reproduces the old log-count line, and
