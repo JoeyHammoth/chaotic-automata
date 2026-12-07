@@ -772,6 +772,15 @@ The original sandpile lab's least-squares fit on raw counts is biased by the tai
 with goodness-of-fit, finite-size-scaling collapse and bootstrap intervals, and show the two fits
 side by side.
 
+### The engine
+
+`crates/ca-sandpile` is the kernel ADR 0006 chose: an open-boundary abelian sandpile over `u32`
+cells, relaxed by a worklist over unstable sites, with `src/computation_atlas/sandpile.py` as the
+independent Python reference. On the reference machine it costs 13.7 / 40.8 / 16.0 µs per drop at
+64²/128²/256² (five repeats of a 2,000-drop window, seed 13), and the differential test compares the
+whole stable grid and the toppling count at 3², 24² and 31². The measurement table and the rejected
+alternatives live in [the ADR](adr/0006-sandpile-engine.md) rather than being repeated here.
+
 ### The avalanche fit, as implemented
 
 `src/computation_atlas/avalanches.py` replaces the least-squares fit with the estimator Clauset,

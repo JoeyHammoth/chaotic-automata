@@ -5,6 +5,7 @@ members = [
     "crates/ca-diff",
     "crates/ca-sweep",
     "crates/ca-cryptid",
+    "crates/ca-sandpile",
 ]
 resolver = "2"
 

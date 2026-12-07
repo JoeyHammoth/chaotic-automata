@@ -1187,12 +1187,13 @@ otherwise.
 | [0002](../docs/adr/0002-two-implementations-differential-testing.md) | Two implementations, differential testing, no GPL engine code | accepted |
 | [0003](../docs/adr/0003-undecided-first-class-outcome.md) | Undecided is a first-class outcome | accepted |
 | [0004](../docs/adr/0004-engine-stack.md) | Rust→WASM bit-packed engines; TypeScript `u8` as the reference floor | accepted, from measurement |
+| [0006](../docs/adr/0006-sandpile-engine.md) | The sandpile runs in its own crate, with a Python reference | accepted, from measurement |
 | — | Site framework (Vite + vanilla TS vs framework) | open, leaning vanilla |
 | — | Licence | open, tracked in the tracker |
 | — | Ship embeddings or not | open, decided after the M1 sweep |
 
 An ADR is written when a decision is made, not after the fact, and the design document links to it
-rather than restating it. The three accepted ADRs are the ones that would be expensive to reverse.
+than restating it. The accepted ADRs are the ones that would be expensive to reverse.
 
 ### 12.3 Open questions
 

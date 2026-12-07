@@ -75,12 +75,13 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
       - name: Build the engine CLIs
-        run: cargo build -p ca-diff -p ca-cryptid --release
+        run: cargo build -p ca-diff -p ca-cryptid -p ca-sandpile --release
       - name: Compare engine against reference, bit-exact
         run: pytest -m differential -v
         env:
           CA_DIFF_BIN: target/release/ca-diff
           CA_CRYPTID_BIN: target/release/ca-cryptid
+          CA_SANDPILE_BIN: target/release/ca-sandpile
           CA_DIFF_LATTICE: "64"
           CA_DIFF_STEPS: "10"
 

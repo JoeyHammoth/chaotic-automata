@@ -34,6 +34,6 @@ select = ["E", "F", "I", "UP", "B"]
 testpaths = ["tests"]
 addopts = "-q"
 markers = [
-  "differential: compares the Rust engine against the Python reference; needs the ca-diff binary",
+  "differential: compares the Rust engines against the Python reference; needs the engine binaries",
   "sweep: runs the metric sweep; needs the ca-sweep binary",
 ]
