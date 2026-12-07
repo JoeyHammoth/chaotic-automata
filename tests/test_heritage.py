@@ -1,0 +1,86 @@
+"""The heritage product's assembly, built from injected samples rather than the kernel."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from computation_atlas import avalanches, heritage
+
+
+def sample(binary, lattice, seed, *, drops=2000, height=2.05):
+    """A seeded power law standing in for the kernel's avalanche sizes."""
+    return {
+        "lattice": lattice,
+        "seed": seed,
+        "fill_drops": 100,
+        "mean_height": height,
+        "drops": drops,
+        "sizes": list(avalanches.sample(1.5, 4, drops, seed=seed)),
+    }
+
+
+def test_each_lattice_carries_its_runs_fit_and_both_drawings() -> None:
+    document = heritage.build(sampler=sample, lattices=(16, 32), seeds=(11,), window=2000)
+    assert [entry["lattice"] for entry in document["lattices"]] == [16, 32]
+    for entry in document["lattices"]:
+        assert entry["fit"]["xmin"] == heritage.XMIN
+        assert entry["fit"]["alpha"] == pytest.approx(1.5, abs=0.2)
+        assert entry["fit"]["p"] <= 1.0
+        assert entry["runs"][0]["seed"] == 11
+        assert entry["least_squares"]["slope"] < 0.0
+        assert entry["points"], "the page needs the binned counts"
+        assert entry["model"], "the page needs the fitted model"
+        assert entry["interval"]["low"] < entry["interval"]["high"]
+
+
+def test_a_drop_that_topples_nothing_is_not_an_avalanche() -> None:
+    def zeros(binary, lattice, seed, *, drops=140, height=2.05):
+        return {
+            "lattice": lattice,
+            "seed": seed,
+            "fill_drops": 0,
+            "mean_height": height,
+            "drops": drops,
+            "sizes": [0] * 20 + [10 + index % 40 for index in range(120)],
+        }
+
+    document = heritage.build(sampler=zeros, lattices=(8,), seeds=(1,), window=140)
+    entry = document["lattices"][0]
+    assert entry["avalanches"] == 120
+    assert entry["max_size"] == 49
+
+
+def test_the_collapse_names_every_size_and_a_single_exponent() -> None:
+    document = heritage.build(sampler=sample, lattices=(16, 32), seeds=(11,), window=2000)
+    collapse = document["collapse"]
+    assert [curve["lattice"] for curve in collapse["curves"]] == [16, 32]
+    assert collapse["dimension"] == heritage.DIMENSION
+    assert collapse["exponent"] == pytest.approx(
+        sum(entry["fit"]["alpha"] for entry in document["lattices"]) / 2
+    )
+    assert collapse["residual"] >= 0.0
+
+
+def test_the_same_sample_renders_the_same_bytes() -> None:
+    first = heritage.build(sampler=sample, lattices=(16,), seeds=(11,), window=2000, commit="abc")
+    second = heritage.build(sampler=sample, lattices=(16,), seeds=(11,), window=2000, commit="abc")
+    assert heritage.render(first) == heritage.render(second)
+    assert json.loads(heritage.render(first))["commit"] == "abc"
+
+
+def test_the_committed_product_carries_its_provenance() -> None:
+    from pathlib import Path
+
+    document = json.loads(Path("products/heritage/avalanches.json").read_text(encoding="utf-8"))
+    assert document["commit"]
+    assert document["seeds"] == list(heritage.SEEDS)
+    assert document["window"] == heritage.WINDOW
+    assert [entry["lattice"] for entry in document["lattices"]] == list(heritage.LATTICES)
+    for entry in document["lattices"]:
+        assert 1.0 < entry["fit"]["alpha"] < 2.5
+        assert entry["fit"]["xmin"] == heritage.XMIN
+        assert entry["interval"]["low"] <= entry["interval"]["high"]
+        assert entry["points"] and entry["model"]
+    assert len(document["collapse"]["curves"]) == len(heritage.LATTICES)
