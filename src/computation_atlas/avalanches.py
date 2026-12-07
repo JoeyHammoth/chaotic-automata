@@ -20,7 +20,8 @@ The pieces, all deterministic for a seed:
 The p-value is conditional on ``xmin``. A far tail with twenty points cannot separate an exponential
 from a power law, so :func:`fit` refuses a tail below ``min_tail_fraction`` instead of reporting a
 large p-value that a reader would take for evidence. The tests pin both directions: a seeded power
-law comes back with its threshold and exponent, and an exponential sample is rejected at
+law comes back with its exponent even where the scan's threshold drifts, and an exponential sample
+is rejected at comes back with its threshold and exponent, and an exponential sample is rejected at
 ``xmin = 1``.
 """
 
@@ -200,7 +201,9 @@ def fit(
     """Fit the tail above ``xmin``, or choose the threshold that minimises the distance.
 
     ``xmin=None`` scans every size that leaves at least ``min_tail`` points, as Clauset, Shalizi and
-    Newman prescribe, and takes the smallest distance. The chosen tail must also cover
+    Newman prescribe, and takes the smallest distance -- a minimum set by sampling noise, so the
+    chosen threshold drifts upward while the exponent it reports does not. The chosen tail must
+    also cover
     ``min_tail_fraction`` of the data -- a p-value computed on a short far tail is a test that
     cannot reject, and reporting it without that context is how a large p-value becomes evidence.
 

@@ -748,7 +748,8 @@ Shalizi and Newman (2009) give for integer data, and has no dependencies. Four p
   ln x`, maximised over the Hurwitz zeta by golden-section search. The zeta is summed to 100 terms
   and closed by Euler-Maclaurin; it reproduces `zeta(1.5, 1)` to `1e-11`.
 - **Threshold.** With `xmin = None` the fit scans every size that leaves at least 30 points and keeps
-  the smallest distance.
+  the smallest distance, a minimum set by sampling noise rather than a recovered threshold: the chosen
+  `xmin` drifts upward while the exponent does not (measured below).
 - **Distance.** The discrete Kolmogorov-Smirnov statistic, evaluated at the jumps of the empirical
   and model step functions. Evaluating the continuous formula on integer data instead inflates the
   gap where ties are dense, at small `xmin`, and pushes the threshold upwards even with the correct
@@ -785,6 +786,33 @@ the thirty point estimates actually scatter by: the interval reports the samplin
 exponent rather than an arbitrary band. The test runs twelve of those seeds at sixty resamples and
 requires both that at least ten intervals cover and that the mean width stay between 0.03 and 0.15,
 so an interval too narrow to cover and one too wide to say anything both fail.
+
+**The interval narrows as the square root of the sample.** Twelve seeds at 200 resamples, `alpha = 1.5`
+above `xmin = 4`:
+
+| sizes | mean width | sd | width x sqrt(n) |
+|---|---|---|---|
+| 300 | 0.114 | 0.011 | 1.97 |
+| 600 | 0.080 | 0.006 | 1.95 |
+| 1200 | 0.055 | 0.004 | 1.90 |
+
+That is a log-log slope of -0.52 against the -0.50 a sampling interval has, with `width x sqrt(n)`
+flat across a fourfold range of sample sizes: the interval reports error that shrinks the way error
+should, rather than a number that merely looks narrow. The test takes four of those seeds at sixty
+resamples and requires the twelve-hundred-size width to fall between 0.3 and 0.7 of the
+three-hundred-size one, so an interval that ignores the sample size fails.
+
+**The threshold scan is not a recovery, and the exponent does not wait on it.** The same thirty seeds,
+fitted automatically instead of at `xmin = 4`: the scan chose 4 thirteen times, 5 six times, and
+something between 6 and 16 ten times, so 19 of the 29 fits it made sat within one of the true
+threshold. One sample was refused -- seed 8, where the scan wandered to 85 and left a 19% tail -- and
+the floor did its job on it. The minimum the scan picks is set by sampling noise: on every seed
+inspected `D(4)` was within 0.012 of the smallest distance anywhere (seed 6: 0.0297 at 4 against a
+minimum of 0.0209 at 7), which is the size of the noise at 600 points. The exponent barely notices:
+mean 1.499, sd 0.024, range 1.444 to 1.560 across the 29 fits, because a threshold a few sizes too
+high still leaves a tail carrying the same slope. The scan is a candidate generator, not an estimate
+of where the power law starts; an exponent quoted as a result should be fitted at a threshold the
+analysis can defend, which is why the interval takes one rather than selecting it.
 
 The same module carries the lab's plotting pieces. `histogram` bins sizes geometrically and reports a
 density per decade, so bins can be compared; `least_squares` reproduces the old log-count line, and
