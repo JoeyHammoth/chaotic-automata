@@ -1,5 +1,6 @@
 import {
   countRange,
+  wallCountLines,
   readRuleParam,
   readTrackParam,
   unpackBits,
@@ -159,7 +160,23 @@ function renderDomain(current: PanelRule): void {
   }
   if (parts.length === 0) parts.push('No domain: the residue pane is deliberately empty.');
   parts.push(`${current.states.count} local causal states`);
-  domainBox.textContent = parts.join(' · ');
+  const summary = document.createElement('p');
+  summary.textContent = parts.join(' · ');
+  domainBox.replaceChildren(summary);
+  if (current.kinks && current.kinks.real.length > 0) {
+    const details = document.createElement('details');
+    const caption = document.createElement('summary');
+    caption.textContent =
+      `per-seed wall counts (${current.kinks.real.length} real, ` +
+      `${current.kinks.null.length} shuffled)`;
+    const lines = wallCountLines(current.kinks).map((text) => {
+      const line = document.createElement('p');
+      line.textContent = text;
+      return line;
+    });
+    details.append(caption, ...lines);
+    domainBox.append(details);
+  }
 }
 
 function detailFor(track: PanelTrack): string {
