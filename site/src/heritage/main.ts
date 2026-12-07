@@ -4,6 +4,8 @@ import {
   entryFor,
   fitRows,
   provenance,
+  thresholdClaim,
+  thresholdRows,
   type HeritageDocument,
 } from './lib/panel';
 
@@ -20,6 +22,8 @@ const fitCanvas = required<HTMLCanvasElement>('#fit-chart');
 const collapseCanvas = required<HTMLCanvasElement>('#collapse-chart');
 const latticeSelect = required<HTMLSelectElement>('#lattice');
 const fitTable = required<HTMLTableSectionElement>('#fit-table');
+const thresholdTable = required<HTMLTableSectionElement>('#threshold-table');
+const thresholdNote = required<HTMLElement>('#threshold-claim');
 const fitClaim = required<HTMLElement>('#fit-claim');
 const collapseNote = required<HTMLElement>('#collapse-claim');
 const provenanceNote = required<HTMLElement>('#provenance');
@@ -90,7 +94,18 @@ async function start(): Promise<void> {
     fitTable.append(tr);
   }
 
+  for (const row of thresholdRows(loaded)) {
+    const tr = document.createElement('tr');
+    for (const cell of row) {
+      const td = document.createElement('td');
+      td.textContent = cell;
+      tr.append(td);
+    }
+    thresholdTable.append(tr);
+  }
+
   fitClaim.textContent = claimFor(loaded);
+  thresholdNote.textContent = thresholdClaim(loaded);
   collapseNote.textContent = collapseClaim(loaded);
   provenanceNote.textContent = `loaded · ${provenance(loaded)}`;
   render(Number(latticeSelect.value));

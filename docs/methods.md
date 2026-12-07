@@ -804,7 +804,10 @@ ways of fitting the same counts, not a claim that either is the distribution.
 
 The least-squares slope is far from the exponent on the same counts --- -0.785, -0.472 and
 -0.309 against 1.369, 1.305 and 1.272 --- because the raw-count line is pulled by the
-small-size bulk. The collapse uses the mean of the three exponents, 1.315, with the lattice dimension 2, and
+small-size bulk. The threshold moves the exponent without moving the answer: at `xmin = 4` the
+pooled fits give 1.316, 1.271 and 1.247, and at `xmin = 20` 1.420, 1.338 and 1.293, with every fit
+still rejected at p = 0.00. The page shows all nine rows, because one threshold's rejection is not
+a statement about every threshold. The collapse uses the mean of the three exponents, 1.315, with the lattice dimension 2, and
 leaves an rms scatter of 0.29 in `ln` density: an overlay check, not a fit. Scanning the cutoff
 dimension over 1.0--3.5 moves that scatter only between 0.22 and 0.41, so these three sizes do not
 identify one; the 90th, 95th and 99th percentiles grow as `L^1.44`, `L^1.79` and `L^2.14`, which is

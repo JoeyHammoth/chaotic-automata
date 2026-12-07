@@ -18,6 +18,16 @@ export interface Interval {
   high: number;
 }
 
+export interface ThresholdFit {
+  xmin: number;
+  alpha: number;
+  interval: Interval;
+  tail: number;
+  fraction: number;
+  distance: number;
+  p: number;
+}
+
 export interface LatticeEntry {
   lattice: number;
   avalanches: number;
@@ -28,6 +38,7 @@ export interface LatticeEntry {
   least_squares: { slope: number; line: [number, number][] };
   points: [number, number][];
   model: [number, number][];
+  thresholds: ThresholdFit[];
 }
 
 export interface CollapseCurve {
@@ -88,6 +99,37 @@ export function fitRows(document: HeritageDocument): string[][] {
     entry.fit.p.toFixed(2),
     entry.least_squares.slope.toFixed(3),
   ]);
+}
+
+/** One row per lattice and threshold, in product order. */
+export function thresholdRows(document: HeritageDocument): string[][] {
+  return document.lattices.flatMap((entry) =>
+    entry.thresholds.map((row) => [
+      `${entry.lattice}²`,
+      String(row.xmin),
+      `${row.alpha.toFixed(3)} (${row.interval.low.toFixed(3)}–${row.interval.high.toFixed(3)})`,
+      `${Math.round(row.fraction * 100)}%`,
+      row.distance.toFixed(3),
+      row.p.toFixed(2),
+    ]),
+  );
+}
+
+/** Whether the rejection survives the threshold being moved, said once rather than left to the eye. */
+export function thresholdClaim(document: HeritageDocument): string {
+  const rows = document.lattices.flatMap((entry) => entry.thresholds);
+  const rejected = rows.filter((row) => row.p < 0.01).length;
+  const thresholds = [...new Set(rows.map((row) => row.xmin))].join(', ');
+  if (rejected === rows.length) {
+    return (
+      `Every fit at xmin = ${thresholds} is rejected (p < 0.01). The cutoff is not an artefact of ` +
+      'one threshold: moving it moves the exponent, not the answer.'
+    );
+  }
+  return (
+    `${rejected} of ${rows.length} fits are not rejected at xmin = ${thresholds}. A threshold where ` +
+    'the fit survives is a different statement about where the tail begins, not a better fit.'
+  );
 }
 
 /** What produced the figures: seeds, window, threshold and commit, all from the product. */

@@ -21,6 +21,15 @@ test('the collapse is drawn from the product, not recomputed', async ({ page }) 
   await expect(page.locator('#collapse-claim')).toContainText('do not identify one');
 });
 
+test('the same counts are fitted at three thresholds', async ({ page }) => {
+  await page.goto('/heritage.html');
+  await expect(page.locator('#threshold-claim')).toContainText('rejected', { timeout: 15_000 });
+  const rows = page.locator('#threshold-table tr');
+  await expect(rows).toHaveCount(9);
+  await expect(page.locator('#threshold-table')).toContainText('1.316');
+  await expect(page.locator('#threshold-claim')).toContainText('not an artefact of one threshold');
+});
+
 test('the page states what the original lab did', async ({ page }) => {
   await page.goto('/heritage.html');
   await expect(page.locator('#lab-note')).toContainText('sets a site to');
