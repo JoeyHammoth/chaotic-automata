@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 import random
+import statistics
 
 import pytest
 
@@ -181,13 +182,14 @@ def test_the_interval_covers_the_exponent_it_was_drawn_from() -> None:
         assert narrow < width < wide, f"alpha = {true} averaged a width of {width:.3f}"
 
 
-def test_the_short_tail_estimate_sits_high_by_what_the_interval_misses() -> None:
-    """At 150 sizes the interval undercovers because the estimate is biased, not the width.
+def test_the_short_tail_bias_is_a_fifth_of_a_standard_error() -> None:
+    """At 150 sizes the estimate sits high, but by far too little to explain the coverage shortfall.
 
-    Over thirty seeded samples the maximum likelihood sits high by 0.006, 0.010 and 0.019 at 1.3,
-    1.5 and 2.0 -- about a fifth of its own standard error, and the shift an interval centred on it
-    inherits. A bias-corrected interval was measured and left the 150-size count at 27 of 30, so the
-    module reports the bias rather than correcting a width that is not where the points are lost.
+    Over thirty seeded samples the maximum likelihood is high by 0.006, 0.010 and 0.019 at 1.3, 1.5
+    and 2.0, against spreads of 0.0279, 0.0464 and 0.0926 -- a fifth of a standard error, worth
+    about half a point of coverage where five hundred seeds measure three (0.922). A bias-corrected
+    interval and one shifted by the jackknife estimate both left that rate unchanged, so pinning the
+    size here is what keeps the bias from being quoted as the explanation.
     """
     for true, bias in ((1.3, 0.006), (1.5, 0.010), (2.0, 0.019)):
         estimates = [alpha(sample(true, 4, 150, seed=seed), 4) for seed in range(30)]
@@ -195,6 +197,7 @@ def test_the_short_tail_estimate_sits_high_by_what_the_interval_misses() -> None
         assert measured == pytest.approx(bias, abs=0.005), (
             f"alpha = {true} sat at {true + measured:.4f}"
         )
+        assert 0.15 < measured / statistics.stdev(estimates) < 0.30
 
 
 def test_the_interval_narrows_with_the_sample_size() -> None:

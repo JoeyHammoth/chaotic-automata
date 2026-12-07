@@ -831,24 +831,35 @@ resamples, `xmin = 4`:
 | 2.0 | 600 | 29/30 | 0.162 |
 
 At 600 sizes the interval covers 29 of 30 at all three exponents, so the calibration is not a
-property of 1.5 alone. At 150 -- a short tail, though still well above the 30-point floor -- coverage
-falls to 26 or 27 of 30, about five points below nominal, and the width grows with the exponent
-because a steeper tail carries fewer distinct sizes per decade. The test covers 1.5 and 2.0 at 600
-sizes, since one exponent could not tell a correct interval from one tuned to 1.5.
+property of 1.5 alone. At 150 -- a short tail, though still well above the 30-point floor -- thirty
+seeds gave 26 or 27 of 30, and the width grows with the exponent because a steeper tail carries fewer
+distinct sizes per decade. The test covers 1.5 and 2.0 at 600 sizes, since one exponent could not tell
+a correct interval from one tuned to 1.5.
 
-**The shortfall is the estimate's bias, not the interval's width.** Over the same thirty seeds the
-maximum-likelihood estimate at 150 sizes averages 1.3059, 1.5099 and 2.0192 against 1.3, 1.5 and 2.0:
-high by 0.006, 0.010 and 0.019, between a fifth and a quarter of its own standard error (0.0279,
-0.0464, 0.0926) and 5 to 6 percent of the interval's half-width. A resampling interval is centred on
-that estimate, so it misses the exponent downward by the same shift, which is where the three points
-go; at 600 sizes the bias is at most 0.002 and coverage is nominal. A bias-corrected (BCa) interval
-was measured as the alternative rather than assumed: it corrects skew and median bias, not a shifted
-point estimate, and it left the 150-size count where it was (27 of 30 at both 1.3 and 1.5). At 600 it
-moved 29 of 30 to 30 of 30 -- one interval in thirty -- for a leave-one-out refit on every call and a
-normal quantile to carry, which is not worth its cost. So the percentile interval stands, the bias is
-reported instead, and `interval`'s docstring says what that changes: a 150-point tail's interval is an
-interval on the estimate, not on the exponent. A test pins the bias itself over the same thirty
-seeds, so the explanation cannot drift away from the numbers it explains.
+**Thirty seeds cannot tell 90% from 95%, so both rates were measured again with five hundred.** At
+`alpha` = 1.3, 1.5 and 2.0, 150 sizes and 200 resamples, **461 of 500 intervals covered at each
+exponent -- 0.922 +/- 0.012**, with widths 0.097, 0.161 and 0.323; at 600 sizes, `alpha` = 1.5,
+**473 of 500 -- 0.946 +/- 0.010**, width 0.080. The short tail is therefore about three points below
+nominal -- real, and smaller than the five the thirty-seed draw suggested -- and the long tail is
+nominal. The three exponents returning the same count is not a typo: the sampler draws every exponent
+from the same uniform sequence for a seed, so an atypical seed is atypical for all three and the
+coverage outcomes move together.
+
+**The estimate's bias does not account for the three points.** At 150 sizes the maximum likelihood sits
+high by 0.006, 0.010 and 0.019, a fifth of its own standard error (0.0279, 0.0464, 0.0926); a shift of
+a fifth of a standard error costs about half a point of coverage at 95%, not three. Two corrections
+aimed at that class of error were built and measured over the same thirty seeds, and neither moved the
+rate: a bias-corrected (BCa) interval, which corrects skew and median bias, gave 27 of 30 at both 1.3
+and 1.5 where the percentile gave 27; shifting the interval by the jackknife estimate of the bias also
+gave 27 (and 27 at 2.0 against 26), with an estimate of +0.002, +0.004 and +0.008 -- a third to two
+fifths of the bias the estimates themselves show. At 600 sizes BCa moved 29 of 30 to 30 of 30, one
+interval in thirty, for a leave-one-out refit on every call and a normal quantile to carry.
+
+So the percentile interval stands: the short tail's three points are reported rather than corrected,
+the module has no correction that pays for itself, and the cause is not established. `interval`'s
+docstring says what a reader should take from it -- a 150-point interval is an interval on the
+estimate -- and a test pins the bias's size against the standard error, so the number cannot quietly
+become the explanation.
 
 The same module carries the lab's plotting pieces. `histogram` bins sizes geometrically and reports a
 density per decade, so bins can be compared; `least_squares` reproduces the old log-count line, and
