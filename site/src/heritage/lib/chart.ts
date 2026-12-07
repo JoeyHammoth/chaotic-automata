@@ -204,3 +204,82 @@ export function drawCollapse(canvas: HTMLCanvasElement, collapse: HeritageDocume
     MARGIN.top + 8,
   );
 }
+
+function linearAxes(
+  context: CanvasRenderingContext2D,
+  canvas: HTMLCanvasElement,
+  view: View,
+  xLabel: string,
+  yLabel: string,
+): void {
+  context.fillStyle = BACKGROUND;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  const { bounds } = view;
+  const [left, top] = view.map([bounds.minX, bounds.maxY]);
+  const [right, bottom] = view.map([bounds.maxX, bounds.minY]);
+  context.strokeStyle = GRID;
+  context.lineWidth = 1;
+  context.strokeRect(left, top, right - left, bottom - top);
+  context.font = '12px system-ui, sans-serif';
+  context.fillStyle = TEXT;
+  context.textAlign = 'center';
+  context.textBaseline = 'top';
+  for (let tick = 0; tick <= 4; tick += 1) {
+    const value = bounds.minX + (tick / 4) * (bounds.maxX - bounds.minX);
+    const [x] = view.map([value, bounds.minY]);
+    context.strokeStyle = GRID;
+    context.beginPath();
+    context.moveTo(x, top);
+    context.lineTo(x, bottom);
+    context.stroke();
+    context.fillText(value.toFixed(2), x, bottom + 8);
+  }
+  context.textAlign = 'right';
+  context.textBaseline = 'middle';
+  for (let tick = 0; tick <= 3; tick += 1) {
+    const value = bounds.minY + (tick / 3) * (bounds.maxY - bounds.minY);
+    const [, y] = view.map([bounds.minX, value]);
+    context.strokeStyle = GRID;
+    context.beginPath();
+    context.moveTo(left, y);
+    context.lineTo(right, y);
+    context.stroke();
+    context.fillText(value.toFixed(2), left - 8, y);
+  }
+  context.textAlign = 'center';
+  context.textBaseline = 'alphabetic';
+  context.fillText(xLabel, (left + right) / 2, canvas.height - 12);
+  context.save();
+  context.translate(16, (top + bottom) / 2);
+  context.rotate(-Math.PI / 2);
+  context.fillText(yLabel, 0, 0);
+  context.restore();
+}
+
+export function drawScan(canvas: HTMLCanvasElement, collapse: HeritageDocument['collapse']): void {
+  const context = canvas.getContext('2d');
+  const cutoff = collapse.cutoff;
+  if (!context || !cutoff || cutoff.scan.length < 2) return;
+  const marker = cutoff.likelihood?.dimension ?? null;
+  const points: Point[] = cutoff.scan.map(([dimension, residual]) => [dimension, residual]);
+  if (marker !== null) points.push([marker, cutoff.residual]);
+  const view = viewOf(canvas, boundsOf(points));
+  linearAxes(context, canvas, view, 'cutoff dimension D', 'RMS scatter of ln density');
+  polyline(context, view, cutoff.scan.map(([dimension, residual]) => [dimension, residual]), BIN);
+  dots(context, view, [[cutoff.dimension, cutoff.residual]], MODEL);
+  const entries: [string, string][] = [['scan', BIN], ['best overlay', MODEL]];
+  if (marker !== null) {
+    const [x, top] = view.map([marker, view.bounds.maxY]);
+    const [, bottom] = view.map([marker, view.bounds.minY]);
+    context.strokeStyle = LEAST;
+    context.lineWidth = 2;
+    context.setLineDash([6, 4]);
+    context.beginPath();
+    context.moveTo(x, top);
+    context.lineTo(x, bottom);
+    context.stroke();
+    context.setLineDash([]);
+    entries.push([`likelihood L^${marker.toFixed(2)}`, LEAST]);
+  }
+  legend(context, entries, MARGIN.left + 12, MARGIN.top + 8);
+}

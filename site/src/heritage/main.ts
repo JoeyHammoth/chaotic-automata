@@ -1,4 +1,4 @@
-import { drawCollapse, drawFits } from './lib/chart';
+import { drawCollapse, drawFits, drawScan } from './lib/chart';
 import {
   collapseClaim,
   entryFor,
@@ -21,6 +21,7 @@ function required<T extends Element>(selector: string): T {
 
 const fitCanvas = required<HTMLCanvasElement>('#fit-chart');
 const collapseCanvas = required<HTMLCanvasElement>('#collapse-chart');
+const scanCanvas = required<HTMLCanvasElement>('#scan-chart');
 const latticeSelect = required<HTMLSelectElement>('#lattice');
 const fitTable = required<HTMLTableSectionElement>('#fit-table');
 const thresholdTable = required<HTMLTableSectionElement>('#threshold-table');
@@ -113,6 +114,7 @@ async function start(): Promise<void> {
   provenanceNote.textContent = `loaded · ${provenance(loaded)}`;
   render(Number(latticeSelect.value));
   drawCollapse(collapseCanvas, loaded.collapse);
+  drawScan(scanCanvas, loaded.collapse);
 }
 
 void start();
