@@ -76,6 +76,11 @@ def test_the_collapse_names_every_size_and_a_single_exponent() -> None:
     for row in cutoff["quantiles"]:
         assert [size for size, _ in row["values"]] == [16, 32]
         assert all(value > 0.0 for _, value in row["values"])
+    likelihood = cutoff["likelihood"]
+    assert likelihood["xmin"] == heritage.XMIN
+    assert [row["lattice"] for row in likelihood["fits"]] == [16, 32]
+    assert all(row["scale"] > 0.0 for row in likelihood["fits"])
+    assert all("tail" in row and "distance" in row for row in likelihood["fits"])
 
 
 def test_the_same_sample_renders_the_same_bytes() -> None:
@@ -112,3 +117,11 @@ def test_the_committed_product_carries_its_provenance() -> None:
     for row in cutoff["quantiles"]:
         assert 1.0 < row["exponent"] < 3.5
         assert [size for size, _ in row["values"]] == list(heritage.LATTICES)
+    likelihood = cutoff["likelihood"]
+    assert likelihood["xmin"] == heritage.XMIN
+    assert 2.0 < likelihood["dimension"] < 3.0
+    assert [row["lattice"] for row in likelihood["fits"]] == list(heritage.LATTICES)
+    scales = [row["scale"] for row in likelihood["fits"]]
+    assert scales[0] < scales[1] < scales[2]
+    assert all(row["distance"] < 0.05 for row in likelihood["fits"])
+    assert all(0.5 < row["alpha"] < 1.5 for row in likelihood["fits"])

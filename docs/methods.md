@@ -809,9 +809,16 @@ pooled fits give 1.316, 1.271 and 1.247, and at `xmin = 20` 1.420, 1.338 and 1.2
 still rejected at p = 0.00. The page shows all nine rows, because one threshold's rejection is not
 a statement about every threshold. The collapse uses the mean of the three exponents, 1.315, with the lattice dimension 2, and
 leaves an rms scatter of 0.29 in `ln` density: an overlay check, not a fit. Scanning the cutoff
-dimension over 1.0--3.5 moves that scatter only between 0.22 and 0.41, so these three sizes do not
-identify one; the 90th, 95th and 99th percentiles grow as `L^1.44`, `L^1.79` and `L^2.14`, which is
-the direct measurement the fitted dimension is not. Counts per decade fall as `s^(1 - alpha)`, so
+dimension over 1.0--3.5 moves that scatter only between 0.22 and 0.41, so the overlay does not
+identify one. Fitting `p(s) proportional to s^-alpha exp(-s/s_c)` by maximum likelihood does: the
+scale is 2,723, 16,337 and 93,307 topplings at 64², 128² and 256², which is `L^2.55`, and the
+fit's KS distance is 0.010, 0.008 and 0.008 against 0.135, 0.118 and 0.104 for the same counts
+without a cutoff (the 5% point at these tail sizes is 0.012 to 0.013). The scale does not depend
+on where the fit starts: at `xmin = 100` it is 2,472 / 16,185 / 96,796 and at `xmin = 1000`
+2,815 / 17,799 / 100,678, giving 2.65 and 2.58 -- the same answer to a tenth, with the 64² scale
+the one that moves. The exponent does move as well (0.996 to 1.109) and is reported beside the
+scale rather than instead of it. The 90th, 95th and 99th percentiles grow as `L^1.44`, `L^1.79`
+and `L^2.14`. Counts per decade fall as `s^(1 - alpha)`, so
 the ordinate is `density × s^(alpha - 1)`: scaling by `s^alpha` leaves a factor of `s` and the
 curves climb three decades instead of flattening. The earlier scatter of 1.15 was that climb, and
 `tests/test_avalanches.py` now pins the flat ordinate a pure power law must give.
@@ -819,7 +826,17 @@ curves climb three decades instead of flattening. The earlier scatter of 1.15 wa
 ### The avalanche fit, as implemented
 
 `src/computation_atlas/avalanches.py` replaces the least-squares fit with the estimator Clauset,
-Shalizi and Newman (2009) give for integer data, and has no dependencies. Four pieces:
+Shalizi and Newman (2009) give for integer data, and has no dependencies. Five pieces:
+- **Cutoff.** `cutoff_fit` maximises `L(alpha, s_c) = -n ln Z(alpha, s_c) - alpha sum ln x
+  - sum x / s_c` over the discrete normaliser `Z = sum k^-alpha exp(-k/s_c)`, which is summed
+  term by term near the threshold and integrated past it, so the cost does not grow with the
+  scale. The exponent is profiled inside each scale and the scale searched from `max / 1000` to
+  `20 max`; the exponent is allowed below 1, because a per-decade density that barely falls is a
+  solution of this family and a floor at 1 would report a boundary as a measurement. The fit is
+  not rejected on these counts -- KS 0.010, 0.008 and 0.008 against a 5% point of 0.012 to 0.013
+  -- where the same counts without a cutoff are at 0.135, 0.118 and 0.104. The normaliser is
+  checked against a term-by-term sum to one part in 1e7, and a sample drawn from the family comes
+  back with its scale inside 2% at 1,500.
 
 - **Exponent.** The discrete maximum likelihood, `L(alpha) = -n ln zeta(alpha, xmin) - alpha sum
   ln x`, maximised over the Hurwitz zeta by golden-section search. The zeta is summed to 100 terms

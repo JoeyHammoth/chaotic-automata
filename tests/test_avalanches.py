@@ -10,6 +10,7 @@ from __future__ import annotations
 import math
 import random
 import statistics
+from bisect import bisect_right
 
 import pytest
 
@@ -17,6 +18,9 @@ from computation_atlas.avalanches import (
     alpha,
     collapse,
     compare,
+    cutoff_distance,
+    cutoff_fit,
+    cutoff_scaling,
     cutoff_scan,
     distance,
     fit,
@@ -25,6 +29,7 @@ from computation_atlas.avalanches import (
     least_squares,
     quantile_scaling,
     sample,
+    weighted,
     zeta,
 )
 
@@ -277,3 +282,69 @@ def test_the_cutoff_scan_reports_its_grid_and_keeps_the_best_curve() -> None:
     assert [round(dimension, 2) for dimension, _ in scan.scan] == [1.0, 1.25, 1.5, 1.75, 2.0]
     assert scan.residual == min(value for _, value in scan.scan)
     assert scan.curves == collapse(samples, dimension=scan.dimension, exponent=1.5).curves
+
+def cutoff_sample(
+    exponent: float, scale: float, xmin: int, count: int, seed: int
+) -> tuple[int, ...]:
+    """Seeded draws from the discrete exponential-cutoff model, by inverse transform."""
+    top = xmin + int(30 * scale)
+    cumulative = []
+    running = 0.0
+    for value in range(xmin, top):
+        running += value**-exponent * math.exp(-value / scale)
+        cumulative.append(running)
+    rng = random.Random(seed)
+    return tuple(
+        xmin + bisect_right(cumulative, rng.random() * cumulative[-1]) for _ in range(count)
+    )
+
+
+def test_the_cutoff_normaliser_matches_a_term_by_term_sum() -> None:
+    """The likelihood is only as good as the normaliser it subtracts, at every scale it sees.
+
+    A long scale is summed and integrated rather than summed to infinity, which is fast only if
+    the quadrature is right. 130, 1000 and 5000 straddle the branch (short scales are summed) and
+    cover the range the sandpile's fits use; the check is one part in 1e7, three orders tighter
+    than a likelihood difference needs.
+    """
+
+    def direct(exponent: float, scale: float, xmin: int) -> float:
+        total = 0.0
+        value = xmin
+        while True:
+            term = value**-exponent * math.exp(-value / scale)
+            total += term
+            if term / total < 1e-16:
+                break
+            value += 1
+        ratio = math.exp(-1.0 / scale)
+        return total + term * ratio / (1.0 - ratio)
+
+    for exponent in (0.6, 1.5, 2.5):
+        for scale in (130.0, 1000.0, 5000.0):
+            assert weighted(exponent, scale, 10) == pytest.approx(
+                direct(exponent, scale, 10), rel=1e-7
+            ), f"the normaliser is off at alpha = {exponent}, scale = {scale}"
+
+
+def test_a_seeded_cutoff_sample_comes_back_with_its_scale() -> None:
+    sizes = cutoff_sample(1.5, 1500.0, 10, 6000, seed=7)
+    fitted = cutoff_fit(sizes, xmin=10)
+    assert fitted.scale == pytest.approx(1500.0, rel=0.10)
+    assert fitted.alpha == pytest.approx(1.5, abs=0.05)
+    assert fitted.tail == len(sizes)
+    assert fitted.distance < 0.02
+    assert cutoff_distance(sizes, fitted.alpha, fitted.scale, 10) == fitted.distance
+    assert fitted == cutoff_fit(sizes, xmin=10), "the fit must be deterministic"
+
+
+def test_the_cutoff_scaling_recovers_a_known_dimension() -> None:
+    samples = {size: cutoff_sample(1.5, size**2 / 8.0, 10, 4000, seed=size) for size in (32, 64)}
+    scaling = cutoff_scaling(samples, xmin=10)
+    assert scaling.dimension == pytest.approx(2.0, abs=0.2)
+    assert scaling.xmin == 10
+    assert [size for size, _ in scaling.fits] == [32, 64]
+    assert scaling.fits[0][1].scale < scaling.fits[1][1].scale
+    with pytest.raises(ValueError, match="two lattice"):
+        cutoff_scaling({32: samples[32]}, xmin=10)
+

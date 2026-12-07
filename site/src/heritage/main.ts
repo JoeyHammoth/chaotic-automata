@@ -3,6 +3,7 @@ import {
   collapseClaim,
   entryFor,
   fitRows,
+  likelihoodClaim,
   provenance,
   thresholdClaim,
   thresholdRows,
@@ -26,6 +27,7 @@ const thresholdTable = required<HTMLTableSectionElement>('#threshold-table');
 const thresholdNote = required<HTMLElement>('#threshold-claim');
 const fitClaim = required<HTMLElement>('#fit-claim');
 const collapseNote = required<HTMLElement>('#collapse-claim');
+const cutoffNote = required<HTMLElement>('#cutoff-claim');
 const provenanceNote = required<HTMLElement>('#provenance');
 const errorBox = required<HTMLElement>('#error');
 
@@ -107,6 +109,7 @@ async function start(): Promise<void> {
   fitClaim.textContent = claimFor(loaded);
   thresholdNote.textContent = thresholdClaim(loaded);
   collapseNote.textContent = collapseClaim(loaded);
+  cutoffNote.textContent = likelihoodClaim(loaded);
   provenanceNote.textContent = `loaded · ${provenance(loaded)}`;
   render(Number(latticeSelect.value));
   drawCollapse(collapseCanvas, loaded.collapse);
