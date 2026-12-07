@@ -905,6 +905,14 @@ sample size. It was not adopted: seven or eight seeds in five hundred separate t
 inside their own noise, and the module's interval is already described as one on the estimate. The
 number is recorded so the choice is a measurement rather than a preference.
 
+**The thirty-point floor covers as well as the short tail.** `interval` refuses a tail below
+`MIN_TAIL = 30`, and that floor was the one size never measured. Two hundred seeded tails, 200
+resamples, give 186, 186 and 187 of 200 -- 0.930 +/- 0.018 at 1.3 and 1.5, 0.935 +/- 0.017 at 2.0 --
+with widths 0.223, 0.372 and 0.750; Wald on the same tails covers 193 of 200 at each. So the floor is
+not where the percentile interval collapses: it is 0.8 points below the 150-point rate and
+indistinguishable from it (0.008 +/- 0.022). A tail this thin still has to be reported with its
+width, which reaches 0.75 at exponent 2.0, but its nominal rate is no worse than a longer tail's.
+
 The same module carries the lab's plotting pieces. `histogram` bins sizes geometrically and reports a
 density per decade, so bins can be compared; `least_squares` reproduces the old log-count line, and
 `compare` returns it beside the maximum-likelihood fit with the gap between them, so the page can show
