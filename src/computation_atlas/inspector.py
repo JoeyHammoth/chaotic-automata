@@ -922,7 +922,13 @@ def calibrate(
     alpha: float = 0.05,
     radius: int = 1,
 ) -> Calibration:
-    """Measure the particle statistic on real and shuffled fields, one seed at a time."""
+    """Measure the particle statistic on real and shuffled fields, one seed at a time.
+
+    The field is filtered with :func:`infer_domain` only, so a rule whose regular structure is a
+    *region* domain has nothing filtered. Rule 18 is that case: its counts here are taken on the raw
+    spacetime, not on the residue the panel draws, which is why this is the null-model criterion on
+    the raw statistic and not a particle claim (#18).
+    """
     if seeds < 1:
         raise ValueError("seeds must be at least 1")
     rule = elementary(number) if radius == 1 else from_number(number, radius)

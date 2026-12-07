@@ -265,6 +265,9 @@ def test_particle_count_requires_a_period_and_a_lifetime() -> None:
 
 
 def test_calibration_separates_rule_18_from_its_shuffled_null() -> None:
+    # Rule 18's regular structure is a region domain, which calibrate does not infer, so both sides
+    # are the raw spacetime here: the null-model criterion on the raw statistic, not the particle
+    # claim, which stays open in #18.
     report = calibrate(18, width=96, steps=64, seeds=20)
     assert report.seeds == 20
     assert report.real_mean > report.null_mean
