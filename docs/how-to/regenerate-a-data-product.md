@@ -18,6 +18,7 @@ marks as unfinished; the times are that machine, so yours will differ.
 | `verifier/` | `manifest.json`, `cryptid-ladder.json`, 32 KB | `python -m computation_atlas.verifier` | 6 min 10 s on 16 cores: 2.9 million machines decided in 16 processes, four 10^9-step walks on the mirror |
 | `sample/` | `manifest.json`, `rules.json`, `metrics.bin`, `classes.bin`, 932 KB | `python -m computation_atlas.sweep --profile sample` | 8 min 44 s, with the release `ca-sweep` |
 | `atlas/` | `manifest.json`, five layer `.bin` files, 3.9 MB | `python -m computation_atlas.sweep --profile atlas` | not run here: the whole 512 × 512 chart |
+| `heritage/` | `avalanches.json`, 20 KB | `python -m computation_atlas.heritage` | 25 s, with the release `ca-sandpile` |
 
 A product is generated and committed. Never hand-edit one: the file is the output of a run, and a
 hand edit leaves it claiming a run that did not happen.

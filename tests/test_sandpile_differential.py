@@ -86,6 +86,37 @@ def test_the_kernel_matches_the_reference_cell_for_cell(
     assert kernel["mean_height"] == pytest.approx(pile.mean_height(), abs=1e-6)
 
 
+def test_the_kernel_reports_the_topplings_each_drop_causes(binary: Path) -> None:
+    """The avalanche sizes M7 fits are the kernel's own deltas, checked drop for drop."""
+    lattice, drops, seed = 12, 200, 5
+    pile = Sandpile(lattice, seed=seed)
+    filled = pile.fill_to(2.05, 3 * lattice * lattice)
+    sizes = []
+    for _ in range(drops):
+        before = pile.topplings
+        pile.drop_random()
+        sizes.append(pile.topplings - before)
+    result = subprocess.run(
+        [
+            str(binary),
+            "--lattice",
+            str(lattice),
+            "--window",
+            str(drops),
+            "--sizes",
+            "--seed",
+            str(seed),
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    kernel = json.loads(result.stdout)
+    assert kernel["fill_drops"] == filled
+    assert kernel["drops"] == drops
+    assert kernel["sizes"] == sizes
+
+
 def test_the_same_request_repeats(binary: Path) -> None:
     first = dump(binary, 24, 400, 13)
     second = dump(binary, 24, 400, 13)

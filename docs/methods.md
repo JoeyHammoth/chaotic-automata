@@ -781,6 +781,33 @@ independent Python reference. On the reference machine it costs 13.7 / 40.8 / 16
 whole stable grid and the toppling count at 3², 24² and 31². The measurement table and the rejected
 alternatives live in [the ADR](adr/0006-sandpile-engine.md) rather than being repeated here.
 
+### The seeded runs
+
+`src/computation_atlas/heritage.py` runs the kernel at 64², 128² and 256², two recorded seeds
+each (11 and 23), and fits the topplings each drop causes. Every run fills to a mean height of
+2.05 and times 20,000 drops; a drop that topples nothing is not an avalanche and is not in the
+sample. The product is `products/heritage/avalanches.json` (20 KB), rebuilt in 25 s, and it
+carries its seeds, window, threshold and commit.
+
+| Lattice | Avalanches | Mean size | Max | alpha at `xmin = 10` | Tail | KS | p | Interval |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| 64² | 17,547 | 348.4 | 14,750 | 1.369 | 64% | 0.135 | 0.00 | 1.365-1.373 |
+| 128² | 17,735 | 1,282.2 | 109,284 | 1.305 | 66% | 0.118 | 0.00 | 1.302-1.308 |
+| 256² | 17,610 | 4,421.5 | 669,567 | 1.272 | 67% | 0.104 | 0.00 | 1.269-1.276 |
+
+The threshold is stated, not scanned. On this pile the automatic scan walks to `xmin = 1634`
+with a 6% tail at 64², which the quarter-of-the-data floor refuses --- correctly, since a far
+tail cannot reject anything. At `xmin = 10` every fit is rejected (p = 0.00 at 40 resamples,
+KS 0.10-0.14): an abelian sandpile on a finite grid has a cutoff in its avalanche sizes, and
+the tail is not a clean power law over the range fitted. What the page compares is the two
+ways of fitting the same counts, not a claim that either is the distribution.
+
+The least-squares slope is far from the exponent on the same counts --- -0.785, -0.472 and
+-0.309 against 1.369, 1.305 and 1.272 --- because the raw-count line is pulled by the
+small-size bulk. The collapse uses the mean of the three exponents, 1.315, with the lattice
+dimension 2, and leaves an rms scatter of 1.15 in `ln` density: an overlay check, not a fit,
+and one this pile does not pass cleanly.
+
 ### The avalanche fit, as implemented
 
 `src/computation_atlas/avalanches.py` replaces the least-squares fit with the estimator Clauset,

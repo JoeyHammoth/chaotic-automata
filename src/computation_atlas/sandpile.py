@@ -84,6 +84,20 @@ class Sandpile:
             if not changed:
                 return topplings
 
+    def fill_to(self, target: float, cap: int) -> int:
+        """Drop until the mean height reaches ``target``, checking every thousand drops.
+
+        The kernel's own fill, step for step: a differential run on avalanche sizes has to start
+        from the same pile, not merely the same seed.
+        """
+        dropped = 0
+        while dropped < cap:
+            self.drop_random()
+            dropped += 1
+            if dropped % 1000 == 0 and self.mean_height() >= target:
+                break
+        return dropped
+
     def mean_height(self) -> float:
         return sum(self.grid) / len(self.grid)
 

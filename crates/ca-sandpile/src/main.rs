@@ -13,10 +13,12 @@
 //! usage:
 //!   ca-sandpile --lattice 24 --drops 400 --seed 13 --dump
 //!   ca-sandpile --lattice 64 --window 2000 --repeats 5 --seed 13
+//!   ca-sandpile --lattice 128 --window 100000 --sizes --seed 11
 //!
 //! `--dump` (the default) prints one JSON object with the stable grid, for the differential check.
 //! `--window` fills a pile until its mean height reaches `--height`, then times `--window` drops in
-//! that steady state, `--repeats` times, and prints the run as JSON.
+//! that steady state, `--repeats` times, and prints the run as JSON. `--sizes` fills the same way but
+//! prints the topplings each drop causes, in order, which is the avalanche-size sample M7 fits.
 
 use std::process::ExitCode;
 use std::time::Instant;
@@ -167,6 +169,25 @@ fn dump_json(pile: &Sandpile, lattice: usize, drops: u64, seed: u64) -> String {
     )
 }
 
+fn sizes_json(lattice: usize, drops: u64, seed: u64, height: f64) -> String {
+    let cap = FILL_CAP * (lattice * lattice) as u64;
+    let mut pile = Sandpile::new(lattice, seed);
+    let fill_drops = pile.fill_to(height, cap);
+    let mean_height = pile.mean_height();
+    let mut sizes = Vec::with_capacity(drops as usize);
+    for _ in 0..drops {
+        let before = pile.topplings;
+        pile.drop_random();
+        sizes.push(pile.topplings - before);
+    }
+    let sizes: Vec<String> = sizes.iter().map(u64::to_string).collect();
+    format!(
+        "{{\"lattice\": {lattice}, \"seed\": {seed}, \"fill_drops\": {fill_drops}, \
+         \"mean_height\": {mean_height:.6}, \"drops\": {drops}, \"sizes\": [{}]}}",
+        sizes.join(",")
+    )
+}
+
 fn measure(lattice: usize, window: u64, repeats: usize, seed: u64, height: f64) -> String {
     let cap = FILL_CAP * (lattice * lattice) as u64;
     let mut fill_drops = 0;
@@ -216,6 +237,7 @@ fn run() -> Result<(), String> {
     let mut repeats = DEFAULT_REPEATS;
     let mut height = DEFAULT_HEIGHT;
     let mut dump = false;
+    let mut sizes = false;
     let mut iter = std::env::args().skip(1);
     while let Some(flag) = iter.next() {
         let mut value = || iter.next().ok_or_else(|| format!("{flag} needs a value"));
@@ -227,22 +249,30 @@ fn run() -> Result<(), String> {
             "--repeats" => repeats = parse(value()?, "--repeats")?,
             "--height" => height = parse(value()?, "--height")?,
             "--dump" => dump = true,
+            "--sizes" => sizes = true,
             other => return Err(format!("unknown flag {other}")),
         }
     }
     if lattice == 0 {
         return Err(String::from("--lattice must be at least 1"));
     }
-    if dump && window > 0 {
+    if dump && (sizes || window > 0) {
         return Err(String::from(
-            "--dump and --window are different modes; ask for one",
+            "--dump, --sizes and --window are different modes; ask for one",
         ));
+    }
+    if sizes && window == 0 {
+        return Err(String::from("--sizes needs --window for the number of drops"));
     }
     if window > 0 {
         if repeats == 0 {
             return Err(String::from("--repeats must be at least 1"));
         }
-        println!("{}", measure(lattice, window, repeats, seed, height));
+        if sizes {
+            println!("{}", sizes_json(lattice, window, seed, height));
+        } else {
+            println!("{}", measure(lattice, window, repeats, seed, height));
+        }
     } else {
         let mut pile = Sandpile::new(lattice, seed);
         for _ in 0..drops {
