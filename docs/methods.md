@@ -861,6 +861,28 @@ docstring says what a reader should take from it -- a 150-point interval is an i
 estimate -- and a test pins the bias's size against the standard error, so the number cannot quietly
 become the explanation.
 
+**A likelihood-based interval accounts for half of what is left.** The same five hundred seeds with an
+interval read off the log-likelihood instead of the resampled tails -- Wald from the observed
+information, and the profile interval where twice the drop reaches chi-square -- give:
+
+| exponent | sizes | percentile | Wald | profile |
+|---|---|---|---|---|
+| 1.3 | 150 | 461 | 468 | 468 |
+| 1.5 | 150 | 461 | 468 | 468 |
+| 2.0 | 150 | 461 | 469 | 468 |
+| 1.3 | 600 | 473 | 475 | 476 |
+| 1.5 | 600 | 473 | 476 | 476 |
+| 2.0 | 600 | 473 | 475 | 474 |
+
+At 150 sizes the likelihood interval covers 0.936 to 0.938 +/- 0.011, one to one and a half standard
+errors from nominal and 1.4 to 1.6 points above the percentile interval; the widths agree to three
+decimals, and Wald and the profile interval agree with each other, so the difference is where the
+interval sits, not how wide it is. So the percentile's asymmetry -- it is not centred on the estimate
+-- is about half of the three-point deficit, and the rest is not distinguishable from nominal at this
+sample size. It was not adopted: seven or eight seeds in five hundred separate the two, which is
+inside their own noise, and the module's interval is already described as one on the estimate. The
+number is recorded so the choice is a measurement rather than a preference.
+
 The same module carries the lab's plotting pieces. `histogram` bins sizes geometrically and reports a
 density per decade, so bins can be compared; `least_squares` reproduces the old log-count line, and
 `compare` returns it beside the maximum-likelihood fit with the gap between them, so the page can show
