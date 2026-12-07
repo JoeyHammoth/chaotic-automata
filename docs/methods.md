@@ -283,6 +283,15 @@ missing is not a periodic particle but a wall that holds and then moves, which i
 `particle_count` is unchanged: the two statistics answer different questions, and the panel
 reports both -- the periodic tracks it always drew, and the wall count with its null.
 
+**The wall statistic is not rule 18's signature.** Sweeping every elementary rule at 96 x 64 with
+twenty seeds, 64 tile as two-phase regions and 17 of those separate from shuffled time at
+`alpha = 0.05`; ten do so with a mean of at least one event per seed -- rules 2, 16, 24, 66, 130,
+144, 146, 152 and 194 beside 18, at 1.4 to 3.7 events per window against nulls of 0.0 to 0.35. The
+other seven pass on counts below one per seed, which is one or two seeds carrying every event, and
+are not evidence of anything. So `wall_events` finds persistent kinks wherever a region domain
+exists, which is what it is for; it does not pick rule 18 out of the family, and the page's
+sentence is a statement about the panel's window rather than about the rule alone.
+
 **The Rule 90 oracle fixes its own geometry.** One cell on a 65-cell torus for 32 steps: cell `d` at
 time `t` is `C(t, (t+d)/2) mod 2` when `t+d` is even, and zero otherwise. A random row would test
 nothing: from 50% soup on a 256-cell torus, rule 90's density reaches zero within 128 steps.
