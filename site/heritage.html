@@ -111,8 +111,8 @@
           <code>s^(alpha − 1)</code> and a clean power law draws a flat line. The exponent stays an
           argument; <code>D</code> is scanned and the dimension whose curves scatter least is drawn.
           A collapse that fits its own exponents can always be made to overlay, so the fitted
-          dimension is reported as an overlay parameter, beside a quantile the product measures
-          directly.
+          dimension is reported as an overlay parameter, beside the scan it came from and the
+          cutoff the likelihood measures.
         </p>
         <figure class="pane">
           <canvas
@@ -123,6 +123,20 @@
             aria-label="Rescaled avalanche densities for the three lattice sizes, on log axes"
           ></canvas>
           <figcaption>Three lattices rescaled onto one axis.</figcaption>
+        </figure>
+        <figure class="pane">
+          <canvas
+            id="scan-chart"
+            width="820"
+            height="260"
+            role="img"
+            aria-label="RMS scatter of the rescaled densities against the cutoff dimension, with
+              the best overlay dimension marked and the dimension the cutoff likelihood measures"
+          ></canvas>
+          <figcaption id="scan-caption">
+            The overlay's scatter against the cutoff dimension. A flat scan means its minimum is
+            noise rather than a measurement; the dashed line is the cutoff the likelihood fits.
+          </figcaption>
         </figure>
         <div id="collapse-claim" class="claim"></div>
         <div id="cutoff-claim" class="claim"></div>
