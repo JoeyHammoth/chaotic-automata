@@ -145,6 +145,16 @@ function renderDomain(current: PanelRule): void {
       ).toFixed(1)}%`,
     );
   }
+  if (current.kinks) {
+    const kinks = current.kinks;
+    const reached = kinks.null.filter((value) => value >= kinks.real_mean).length;
+    parts.push(
+      `walls that hold ${kinks.hold} rows then move: ${kinks.real_mean.toFixed(2)} per window ` +
+        `against ${kinks.null_mean.toFixed(2)} for shuffled time; ${reached} of ` +
+        `${kinks.seeds} nulls reach the real mean (false-positive rate ` +
+        `${kinks.false_positive_rate.toFixed(2)} at alpha ${kinks.alpha})`,
+    );
+  }
   if (parts.length === 0) parts.push('No domain: the residue pane is deliberately empty.');
   parts.push(`${current.states.count} local causal states`);
   domainBox.textContent = parts.join(' · ');
