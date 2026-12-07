@@ -870,6 +870,92 @@ def particle_count(field: tuple[bytes, ...] | list[bytes], *, min_lifetime: int 
     )
 
 
+def _ring_step(step: int, width: int) -> int:
+    """The shortest signed displacement on a ring."""
+    step %= width
+    return step - width if step > width // 2 else step
+
+
+def _wall_tracks(
+    rows: tuple[bytes, ...] | list[bytes], period: int, reach: int
+) -> list[list[int]]:
+    """Each wall's per-row displacement, matched to the nearest wall above it."""
+    if not rows:
+        raise ValueError("rows is empty")
+    width = len(rows[0])
+    open_tracks: list[tuple[int, list[int]]] = []
+    finished: list[list[int]] = []
+    for tiling in domain_tilings(rows, period=period):
+        taken: set[int] = set()
+        current: list[tuple[int, list[int]]] = []
+        for wall in tiling.walls:
+            match: tuple[int, int] | None = None
+            for index, (last, _) in enumerate(open_tracks):
+                if index in taken:
+                    continue
+                step = _ring_step(wall - last, width)
+                if abs(step) <= reach and (match is None or abs(step) < abs(match[1])):
+                    match = (index, step)
+            if match is None:
+                current.append((wall, []))
+            else:
+                taken.add(match[0])
+                current.append((wall, open_tracks[match[0]][1] + [match[1]]))
+        finished.extend(
+            history for index, (_, history) in enumerate(open_tracks) if index not in taken
+        )
+        open_tracks = current
+    finished.extend(history for _, history in open_tracks)
+    return finished
+
+
+def _holds_then_moves(history: list[int], hold: int) -> bool:
+    """True when a run of at least ``hold`` still rows is followed by a row that moves."""
+    run = 0
+    for step in history:
+        if step == 0:
+            run += 1
+        elif run >= hold:
+            return True
+        else:
+            run = 0
+    return False
+
+
+def wall_events(
+    rows: tuple[bytes, ...] | list[bytes],
+    *,
+    period: int,
+    hold: int = 8,
+    reach: int = 3,
+) -> int:
+    """Walls that hold their position for ``hold`` rows and then move.
+
+    A particle inside a region domain is a wall, and a wall that stands still and then jumps has no
+    single drift for :func:`_measure_period` to measure -- which is why the panel reports no period
+    for the tracks rule 18 actually has. This counts the transition instead: a wall whose
+    displacement is zero for ``hold`` consecutive rows and nonzero on the next one. Matching is
+    nearest-neighbour within ``reach`` cells on the ring, so a jump wider than that starts a new
+    track rather than one enormous displacement.
+
+    The tiling needs only the period, which is a property of the rule, so this statistic can be
+    measured on a field whose domain inference fails -- unlike :func:`filtered_field`, which returns
+    ``None`` when neither detector finds a domain. That is what lets a shuffled-time null be
+    evaluated at all: see :func:`calibrate_kinks`.
+    """
+    if period < 2:
+        raise ValueError("period must be at least 2")
+    if hold < 1:
+        raise ValueError("hold must be at least 1")
+    if reach < 1:
+        raise ValueError("reach must be at least 1")
+    return sum(
+        1
+        for history in _wall_tracks(rows, period, reach)
+        if _holds_then_moves(history, hold)
+    )
+
+
 @dataclass(frozen=True)
 class Calibration:
     """Real spacetimes against shuffled-time nulls on one named statistic, over many seeds.
@@ -963,6 +1049,101 @@ def calibrate(
         state_interval=bootstrap_interval(
             [float(value) for value in counts], resamples=200, seed=seed
         ),
+    )
+
+
+@dataclass(frozen=True)
+class KinkCalibration:
+    """The wall statistic on real spacetimes against shuffled-time nulls at the rule's period.
+
+    The same permutation test as :class:`Calibration`, on a statistic the panel's residue cannot
+    support: a shuffled field has no domain for :func:`filtered_field` to filter, so its count is
+    zero by construction. The tiling needs only the period, which is a property of the rule, so the
+    null keeps the period and loses the temporal continuity.
+    """
+
+    seed: int
+    seeds: int
+    hold: int
+    period: int
+    real: tuple[int, ...]
+    null: tuple[int, ...]
+    alpha: float
+
+    @property
+    def real_mean(self) -> float:
+        return sum(self.real) / len(self.real)
+
+    @property
+    def null_mean(self) -> float:
+        return sum(self.null) / len(self.null)
+
+    @property
+    def false_positive_rate(self) -> float:
+        """The fraction of nulls reaching the real mean; one when the real mean is zero."""
+        threshold = self.real_mean
+        return sum(1 for value in self.null if value >= threshold) / len(self.null)
+
+    @property
+    def separates(self) -> bool:
+        """True when the real field carries more wall events than its nulls do."""
+        return self.real_mean > self.null_mean
+
+    @property
+    def passes(self) -> bool:
+        """True when the nulls reach the real mean no more often than ``alpha`` allows."""
+        return self.separates and self.false_positive_rate <= self.alpha
+
+
+def calibrate_kinks(
+    number: int,
+    *,
+    width: int = 128,
+    steps: int = 96,
+    seed: int = 11,
+    seeds: int = 20,
+    settle: int = 8,
+    hold: int = 8,
+    reach: int = 3,
+    alpha: float = 0.05,
+) -> KinkCalibration:
+    """Measure :func:`wall_events` on rule ``number`` and on its shuffled-time nulls.
+
+    The period comes from the real field's region domain and is held for the nulls, because a
+    shuffled field has no domain of its own to infer. That is the weakest thing the null may keep:
+    the period is a property of the rule, and the continuity across rows is what the permutation
+    destroys.
+    """
+    if seeds < 1:
+        raise ValueError("seeds must be at least 1")
+    rule = elementary(number)
+    real: list[int] = []
+    null: list[int] = []
+    period = 0
+    for index in range(seeds):
+        base = seed + index * 7919
+        rows = spacetime(rule, width, steps, base)
+        observed = rows[settle:]
+        region = infer_phase_domain(observed)
+        if region is None:
+            real.append(0)
+            null.append(0)
+            continue
+        period = region.period
+        real.append(wall_events(observed, period=period, hold=hold, reach=reach))
+        null.append(
+            wall_events(
+                shuffled(observed, base ^ 0x5F5F5F5F), period=period, hold=hold, reach=reach
+            )
+        )
+    return KinkCalibration(
+        seed=seed,
+        seeds=seeds,
+        hold=hold,
+        period=period,
+        real=tuple(real),
+        null=tuple(null),
+        alpha=alpha,
     )
 
 
