@@ -82,6 +82,14 @@ export interface PanelDocument {
   rules: PanelRule[];
 }
 
+/** The individual per-seed wall counts behind a range: the real field first, then its nulls. */
+export function wallCountLines(kinks: PanelKink): string[] {
+  return [
+    `real, ${kinks.real.length} seeds: ${kinks.real.join(', ')}`,
+    `shuffled time, ${kinks.null.length} nulls: ${kinks.null.join(', ')}`,
+  ];
+}
+
 /** The smallest and largest count in a seed sample, for showing the spread beside a mean. */
 export function countRange(values: number[]): string {
   if (values.length === 0) return 'none';

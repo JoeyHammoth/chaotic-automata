@@ -16,6 +16,11 @@ test('rule 18 draws four panes and a verified claim', async ({ page }) => {
     'nulls reach the real mean',
   );
   await expect(page.locator('#domain-summary')).toContainText('per seed');
+  const details = page.locator('#domain-summary details');
+  await expect(details).toHaveCount(1);
+  await details.locator('summary').click();
+  await expect(details).toContainText('real, 20 seeds:');
+  await expect(details).toContainText('shuffled time, 20 nulls:');
 });
 
 test('rule 30 is labelled with no decomposition and draws no particles', async ({ page }) => {
@@ -25,6 +30,7 @@ test('rule 30 is labelled with no decomposition and draws no particles', async (
   await expect(page.locator('#filtered-caption')).toContainText('nothing is invented');
   await expect(page.locator('#track-count')).toHaveText('0 particles');
   await expect(page.locator('#track-list button')).toHaveCount(0);
+  await expect(page.locator('#domain-summary details')).toHaveCount(0);
 });
 
 test('a particle reports velocity, period and partners, and the URL names it', async ({ page }) => {

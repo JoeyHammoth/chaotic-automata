@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { bytesFromBase64, countRange, readRuleParam, unpackBits, unpackLevels } from './panel';
+import {
+  bytesFromBase64,
+  countRange,
+  readRuleParam,
+  unpackBits,
+  unpackLevels,
+  wallCountLines,
+} from './panel';
 
 describe('panel decoders', () => {
   it('unpacks low-bit-first rows', () => {
@@ -30,6 +37,23 @@ describe('panel decoders', () => {
     expect(countRange([2, 8, 3, 6])).toBe('2\u20138');
     expect(countRange([0, 1])).toBe('0\u20131');
     expect(countRange([])).toBe('none');
+  });
+
+  it('lists the per-seed wall counts behind the range', () => {
+    expect(
+      wallCountLines({
+        period: 2,
+        hold: 2,
+        seeds: 3,
+        alpha: 0.05,
+        real: [2, 8, 3],
+        null: [0, 1, 2],
+        real_mean: 4.33,
+        null_mean: 1,
+        false_positive_rate: 0.1,
+        passes: true,
+      }),
+    ).toEqual(['real, 3 seeds: 2, 8, 3', 'shuffled time, 3 nulls: 0, 1, 2']);
   });
 
   it('rejects a truncated base64 body', () => {
