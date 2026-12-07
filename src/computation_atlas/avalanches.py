@@ -20,8 +20,7 @@ The pieces, all deterministic for a seed:
 The p-value is conditional on ``xmin``. A far tail with twenty points cannot separate an exponential
 from a power law, so :func:`fit` refuses a tail below ``min_tail_fraction`` instead of reporting a
 large p-value that a reader would take for evidence. The tests pin both directions: a seeded power
-law comes back with its exponent even where the scan's threshold drifts, and an exponential sample
-is rejected at comes back with its threshold and exponent, and an exponential sample is rejected at
+law comes back with its threshold and exponent, and an exponential sample is rejected at
 ``xmin = 1``.
 """
 
@@ -37,6 +36,11 @@ from .metrics import Interval
 
 #: Terms summed before the Hurwitz zeta is closed by Euler-Maclaurin.
 TERMS = 100
+
+#: The asymptotic standard deviation of the Kolmogorov-Smirnov statistic under the null, over
+#: ``sqrt(n)``. Thresholds within one of these of the smallest distance are indistinguishable at
+#: the tail's size, so the scan takes the smallest of them rather than the strict minimum.
+KS_SD = 0.2603
 
 #: The smallest tail worth fitting, in points.
 MIN_TAIL = 30
@@ -201,11 +205,12 @@ def fit(
     """Fit the tail above ``xmin``, or choose the threshold that minimises the distance.
 
     ``xmin=None`` scans every size that leaves at least ``min_tail`` points, as Clauset, Shalizi and
-    Newman prescribe, and takes the smallest distance -- a minimum set by sampling noise, so the
-    chosen threshold drifts upward while the exponent it reports does not. The chosen tail must
-    also cover
-    ``min_tail_fraction`` of the data -- a p-value computed on a short far tail is a test that
-    cannot reject, and reporting it without that context is how a large p-value becomes evidence.
+    Newman prescribe, and keeps the smallest threshold whose distance is within one standard error
+    of the smallest. Closer thresholds are indistinguishable at the tail's size: taking the strict
+    minimum let sampling noise pick a threshold several sizes too high on seeded data that was a
+    power law from 4. The chosen tail must also cover ``min_tail_fraction``
+    of the data -- a p-value computed on a short far tail is a test that cannot reject, and
+    reporting it without that context is how a large p-value becomes evidence.
 
     Raises :class:`ValueError` when no threshold leaves a tail worth fitting, rather than returning
     a fit whose parameters are not identified.
@@ -232,7 +237,7 @@ def fit(
             raise ValueError("xmin must be at least 1")
         candidates = [xmin]
 
-    best: tuple[float, int, float, int] | None = None
+    rows: list[tuple[float, int, float, int]] = []
     for candidate in candidates:
         tail = [size for size in values if size >= candidate]
         if len(tail) < min_tail:
@@ -240,13 +245,13 @@ def fit(
         exponent = alpha(tail, candidate)
         if not exponent > 1.0:
             continue
-        gap = distance(tail, exponent, candidate)
-        if best is None or gap < best[0]:
-            best = (gap, candidate, exponent, len(tail))
-    if best is None:
+        rows.append((distance(tail, exponent, candidate), candidate, exponent, len(tail)))
+    if not rows:
         raise ValueError(f"no threshold leaves a tail of at least {min_tail} points")
 
-    gap, chosen, exponent, count = best
+    smallest = min(row[0] for row in rows)
+    tolerance = KS_SD / sqrt(min(rows, key=lambda row: row[0])[3])
+    gap, chosen, exponent, count = next(row for row in rows if row[0] <= smallest + tolerance)
     fraction = count / len(values)
     if fraction < min_tail_fraction:
         raise ValueError(
@@ -282,7 +287,9 @@ def interval(
     this exponent known from these avalanches*, which the p-value does not: a fit can be
     un-rejected and still have an exponent known only to a tenth. The threshold is held fixed
     because re-selecting it inside every resample would fold the scan's own variability into the
-    interval and then report that as sampling error in the exponent.
+    interval and then report that as sampling error in the exponent. Coverage was measured over
+    600-point tails and falls near the 30-point floor (26 of 30 intervals at 150 sizes), so a short
+    tail's width is optimistic.
 
     ``mean`` is the point estimate on the sample itself, not the mean of the resamples, so the
     interval is always read around the number the fit actually reported.

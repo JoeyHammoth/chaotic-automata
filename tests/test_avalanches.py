@@ -77,12 +77,14 @@ def test_an_exponential_is_rejected_at_a_fixed_threshold() -> None:
 
 
 def test_a_short_far_tail_cannot_reject_and_is_refused_instead() -> None:
-    sizes = geometric(0.1, 600, seed=11)
-    # At the threshold the scan would pick, the tail is a few dozen points and the p-value is
-    # uselessly large. The floor is what stops that number from being reported as evidence.
+    sizes = geometric(0.1, 600, seed=13)
+    # On this draw the only part of the control that resembles a power law is the far tail: the
+    # scan lands at 19% of the data, where the p-value is uselessly large. The floor is what stops
+    # that number from being reported as evidence. Seed 11, where the scan now stops at 41% and
+    # rejects the control outright, is the case the tolerance rule fixed.
     with pytest.raises(ValueError, match="floor"):
-        fit(sizes, resamples=50, seed=11)
-    short = fit(sizes, min_tail_fraction=0.05, resamples=50, seed=11)
+        fit(sizes, resamples=50, seed=13)
+    short = fit(sizes, min_tail_fraction=0.05, resamples=50, seed=13)
     assert short.fraction < 0.25
     assert short.p > 0.05
 
@@ -160,22 +162,22 @@ def test_the_interval_holds_the_threshold_fixed() -> None:
 def test_the_interval_covers_the_exponent_it_was_drawn_from() -> None:
     """A 95% interval has to hold the truth about that often, not just bracket one sample.
 
-    Twelve seeded samples of the same law, each intervaled at the threshold the law has. Both ways
-    an interval can lie are checked together: one too narrow to cover the exponent claims precision
-    it does not have, and one wide enough to cover anything claims nothing. At 200 resamples the
-    same run over thirty seeds covers 29 and averages a width of 0.081; sixty keeps the test short.
+    Twelve seeded samples per law, each intervaled at the threshold the law has. Both ways an
+    interval can lie are checked together: one too narrow to cover the exponent claims precision it
+    does not have, and one wide enough to cover anything claims nothing. At 200 resamples thirty
+    seeds of alpha = 1.5 cover 29 and average 0.081; alpha = 2.0 covers 29 and averages 0.162, so
+    each law gets its own width band. Sixty resamples keeps the test short.
     """
-    covered = 0
-    widths = []
-    for seed in range(12):
-        measured = interval(sample(1.5, 4, 600, seed=seed), 4, resamples=60, seed=seed)
-        covered += measured.low <= 1.5 <= measured.high
-        widths.append(measured.high - measured.low)
-    assert covered >= 10, f"only {covered} of 12 intervals held the exponent they came from"
-    width = sum(widths) / len(widths)
-    assert 0.03 < width < 0.15, (
-        f"a mean width of {width:.3f} is not the 0.04 a 600-point sample earns"
-    )
+    for true, narrow, wide in ((1.5, 0.03, 0.15), (2.0, 0.08, 0.30)):
+        covered = 0
+        widths = []
+        for seed in range(12):
+            measured = interval(sample(true, 4, 600, seed=seed), 4, resamples=60, seed=seed)
+            covered += measured.low <= true <= measured.high
+            widths.append(measured.high - measured.low)
+        assert covered >= 10, f"only {covered} of 12 alpha = {true} intervals held their exponent"
+        width = sum(widths) / len(widths)
+        assert narrow < width < wide, f"alpha = {true} averaged a width of {width:.3f}"
 
 
 def test_the_interval_narrows_with_the_sample_size() -> None:
@@ -198,19 +200,23 @@ def test_the_interval_narrows_with_the_sample_size() -> None:
     assert 0.30 < ratio < 0.70, f"1200 sizes are {ratio:.2f} times as wide as 300, not near a half"
 
 
-def test_the_threshold_scan_drifts_while_the_exponent_holds() -> None:
-    """The scan's minimum is chosen by sampling noise; on these seeds it leaves the true threshold.
+def test_the_tolerance_rule_recovers_the_threshold_the_strict_scan_missed() -> None:
+    """Taking the smallest threshold within one standard error of the best puts xmin back at 4.
 
-    Over thirty seeded samples of a law whose threshold is 4, the scan picked 4 thirteen times and 4
-    or 5 nineteen times, with a median of 5 and a range to 16; one sample was refused by the floor
-    when the scan wandered to 85. What survives is the exponent: 1.499 on average with a spread of
-    0.024. Seeds 0 and 6 are pinned here, because both choose 7 and both still report 1.5.
+    With the strict minimum the same thirty seeds chose 4 thirteen times and drifted as far as 16,
+    refusing one sample after the scan wandered to 85. The thresholds within one standard error of
+    the minimum are indistinguishable at 600 points, and taking the smallest of them puts 29 of the
+    30 fits at 4 (the thirtieth at 5), refuses none, and cuts the exponent's spread from 0.024 to
+    0.019. Eight seeds here, because each automatic fit scans hundreds of thresholds.
     """
-    for seed in (0, 6):
+    chosen = []
+    for seed in range(8):
         fitted = fit(sample(1.5, 4, 600, seed=seed), resamples=1, seed=seed)
-        assert fitted.xmin == 7, "the drift this test exists to document"
         assert fitted.alpha == pytest.approx(1.5, abs=0.06)
         assert fitted.fraction >= 0.25
+        chosen.append(fitted.xmin)
+    assert chosen.count(4) >= 7, f"the scan chose {chosen}, not a recovered threshold"
+    assert all(value in (4, 5) for value in chosen)
 
 
 def test_a_tail_below_the_minimum_has_no_interval() -> None:
