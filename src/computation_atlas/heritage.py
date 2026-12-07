@@ -43,6 +43,9 @@ FILL_HEIGHT = 2.05
 #: The fitted threshold. Stated, not scanned: see the module docstring.
 XMIN = 10
 
+#: The thresholds the page compares: a rejection at one says nothing about another.
+THRESHOLDS = (4, 10, 20)
+
 #: The collapse's exponents are arguments, not estimates; the dimension is the lattice's.
 DIMENSION = 2.0
 
@@ -188,6 +191,31 @@ def build(
             interval_resamples=INTERVAL_RESAMPLES,
             seed=seeds[0],
         )
+        thresholds = []
+        for threshold in THRESHOLDS:
+            # The stated threshold is fitted above; the others are fitted for the comparison.
+            chosen = comparison if threshold == XMIN else toolkit.compare(
+                sizes,
+                xmin=threshold,
+                resamples=RESAMPLES,
+                interval_resamples=INTERVAL_RESAMPLES,
+                seed=seeds[0],
+            )
+            thresholds.append(
+                {
+                    "xmin": threshold,
+                    "alpha": chosen.mle.alpha,
+                    "interval": {
+                        "mean": chosen.interval.mean,
+                        "low": chosen.interval.low,
+                        "high": chosen.interval.high,
+                    },
+                    "tail": chosen.mle.tail,
+                    "fraction": chosen.mle.fraction,
+                    "distance": chosen.mle.distance,
+                    "p": chosen.mle.p,
+                }
+            )
         pooled[lattice] = sizes
         entries.append(
             {
@@ -216,6 +244,7 @@ def build(
                 },
                 "points": _points(comparison.bins),
                 "model": _model(comparison.mle.alpha, comparison.mle.xmin, comparison.bins),
+                "thresholds": thresholds,
             }
         )
 

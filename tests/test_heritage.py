@@ -33,6 +33,13 @@ def test_each_lattice_carries_its_runs_fit_and_both_drawings() -> None:
         assert entry["points"], "the page needs the binned counts"
         assert entry["model"], "the page needs the fitted model"
         assert entry["interval"]["low"] < entry["interval"]["high"]
+        thresholds = entry["thresholds"]
+        assert [row["xmin"] for row in thresholds] == list(heritage.THRESHOLDS)
+        stated = next(row for row in thresholds if row["xmin"] == heritage.XMIN)
+        assert stated["alpha"] == entry["fit"]["alpha"]
+        for row in thresholds:
+            assert row["interval"]["low"] <= row["alpha"] <= row["interval"]["high"]
+            assert row["fraction"] > 0.0
 
 
 def test_a_drop_that_topples_nothing_is_not_an_avalanche() -> None:
@@ -91,6 +98,10 @@ def test_the_committed_product_carries_its_provenance() -> None:
         assert entry["fit"]["xmin"] == heritage.XMIN
         assert entry["interval"]["low"] <= entry["interval"]["high"]
         assert entry["points"] and entry["model"]
+        assert [row["xmin"] for row in entry["thresholds"]] == list(heritage.THRESHOLDS)
+        for row in entry["thresholds"]:
+            assert 1.0 < row["alpha"] < 2.5
+            assert row["p"] <= 1.0
     assert len(document["collapse"]["curves"]) == len(heritage.LATTICES)
     cutoff = document["collapse"]["cutoff"]
     assert 1.0 <= cutoff["dimension"] <= 3.5

@@ -7,6 +7,8 @@ import {
   formatInterval,
   formatTail,
   provenance,
+  thresholdClaim,
+  thresholdRows,
   type HeritageDocument,
   type LatticeEntry,
 } from './panel';
@@ -31,6 +33,10 @@ const document: HeritageDocument = {
       least_squares: { slope: -0.785, line: [[0, 3], [4, 0]] },
       points: [[0, 3]],
       model: [[0, 3]],
+      thresholds: [
+        { xmin: 4, alpha: 1.316, interval: { mean: 1.316, low: 1.313, high: 1.319 }, tail: 13500, fraction: 0.77, distance: 0.136, p: 0 },
+        { xmin: 10, alpha: 1.369, interval: { mean: 1.369, low: 1.365, high: 1.373 }, tail: 11231, fraction: 0.64, distance: 0.135, p: 0 },
+      ],
     },
     {
       lattice: 128,
@@ -42,6 +48,10 @@ const document: HeritageDocument = {
       least_squares: { slope: -0.472, line: [[0, 3], [5, 0]] },
       points: [[0, 3]],
       model: [[0, 3]],
+      thresholds: [
+        { xmin: 4, alpha: 1.271, interval: { mean: 1.271, low: 1.269, high: 1.273 }, tail: 13800, fraction: 0.78, distance: 0.124, p: 0 },
+        { xmin: 10, alpha: 1.305, interval: { mean: 1.305, low: 1.302, high: 1.308 }, tail: 11705, fraction: 0.66, distance: 0.118, p: 0 },
+      ],
     },
   ],
   collapse: {
@@ -93,6 +103,13 @@ describe('the heritage panel', () => {
     expect(row[0]).toBe('128²');
     expect(row[1]).toBe('17,735');
     expect(row[6]).toBe('-0.472');
+  });
+
+  it('gives one row per lattice and threshold, and says the rejection survives', () => {
+    const rows = thresholdRows(document);
+    expect(rows).toHaveLength(4);
+    expect(rows[0]).toEqual(['64²', '4', '1.316 (1.313–1.319)', '77%', '0.136', '0.00']);
+    expect(thresholdClaim(document)).toContain('Every fit at xmin = 4, 10 is rejected');
   });
 
   it('states the seeds, window and commit the figures came from', () => {
