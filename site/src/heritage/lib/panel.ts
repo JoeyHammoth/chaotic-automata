@@ -35,6 +35,12 @@ export interface CollapseCurve {
   points: [number, number][];
 }
 
+export interface QuantileScaling {
+  quantile: number;
+  exponent: number;
+  values: [number, number][];
+}
+
 export interface HeritageDocument {
   version: number;
   generator: string;
@@ -50,6 +56,13 @@ export interface HeritageDocument {
     exponent: number;
     residual: number;
     curves: CollapseCurve[];
+    cutoff: {
+      dimension: number;
+      residual: number;
+      scan: [number, number][];
+      curves: CollapseCurve[];
+      quantiles: QuantileScaling[];
+    } | null;
   };
 }
 
@@ -89,11 +102,23 @@ export function provenance(document: HeritageDocument): string {
 
 /** The claim under the collapse, stated as an overlay check rather than a goodness of fit. */
 export function collapseClaim(document: HeritageDocument): string {
-  const { dimension, exponent, residual, curves } = document.collapse;
+  const { dimension, exponent, residual, curves, cutoff } = document.collapse;
   const sizes = curves.map((curve) => `${curve.lattice}²`).join(', ');
+  const head =
+    `Rescaled by L^${dimension} and s^${(exponent - 1).toFixed(3)} across ${sizes}. ` +
+    `RMS scatter ${residual.toFixed(2)} in ln density — an overlay check, not a fit.`;
+  if (!cutoff) return head;
+  const spreads = cutoff.scan.map((row) => row[1]);
+  const lowest = Math.min(...spreads);
+  const highest = Math.max(...spreads);
+  const q95 = cutoff.quantiles.find((row) => row.quantile === 0.95);
+  const growth = q95 ? ` The 95th percentile grows as L^${q95.exponent.toFixed(2)}.` : '';
   return (
-    `Rescaled by L^${dimension} and s^${exponent.toFixed(3)} across ${sizes}. ` +
-    `RMS scatter ${residual.toFixed(2)} in ln density — an overlay check, not a fit.`
+    `${head} ` +
+    `Scanning the cutoff dimension moves it only between ${lowest.toFixed(2)} and ` +
+    `${highest.toFixed(2)} (best ${cutoff.dimension.toFixed(2)} at ` +
+    `${cutoff.residual.toFixed(2)}), so the three sizes do not identify one.` +
+    growth
   );
 }
 

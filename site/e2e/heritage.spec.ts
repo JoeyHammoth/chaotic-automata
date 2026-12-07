@@ -17,6 +17,8 @@ test('the collapse is drawn from the product, not recomputed', async ({ page }) 
   await expect(page.locator('#collapse-claim')).toContainText('RMS scatter', { timeout: 15_000 });
   await expect(page.locator('#collapse-claim')).toContainText('not a fit');
   await expect(page.locator('#collapse-claim')).toContainText('64², 128², 256²');
+  await expect(page.locator('#collapse-claim')).toContainText('95th percentile');
+  await expect(page.locator('#collapse-claim')).toContainText('do not identify one');
 });
 
 test('the page states what the original lab did', async ({ page }) => {

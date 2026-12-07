@@ -61,6 +61,14 @@ def test_the_collapse_names_every_size_and_a_single_exponent() -> None:
         sum(entry["fit"]["alpha"] for entry in document["lattices"]) / 2
     )
     assert collapse["residual"] >= 0.0
+    cutoff = collapse["cutoff"]
+    assert cutoff["dimension"] >= 1.0
+    assert cutoff["residual"] == min(value for _, value in cutoff["scan"])
+    assert len(cutoff["curves"]) == 2
+    assert [row["quantile"] for row in cutoff["quantiles"]] == [0.9, 0.95, 0.99]
+    for row in cutoff["quantiles"]:
+        assert [size for size, _ in row["values"]] == [16, 32]
+        assert all(value > 0.0 for _, value in row["values"])
 
 
 def test_the_same_sample_renders_the_same_bytes() -> None:
@@ -84,3 +92,12 @@ def test_the_committed_product_carries_its_provenance() -> None:
         assert entry["interval"]["low"] <= entry["interval"]["high"]
         assert entry["points"] and entry["model"]
     assert len(document["collapse"]["curves"]) == len(heritage.LATTICES)
+    cutoff = document["collapse"]["cutoff"]
+    assert 1.0 <= cutoff["dimension"] <= 3.5
+    assert len(cutoff["scan"]) == 51
+    assert len(cutoff["curves"]) == len(heritage.LATTICES)
+    assert cutoff["residual"] <= document["collapse"]["residual"]
+    assert [row["quantile"] for row in cutoff["quantiles"]] == [0.9, 0.95, 0.99]
+    for row in cutoff["quantiles"]:
+        assert 1.0 < row["exponent"] < 3.5
+        assert [size for size, _ in row["values"]] == list(heritage.LATTICES)

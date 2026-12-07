@@ -438,7 +438,7 @@ def compare(
 
 @dataclass(frozen=True)
 class Curve:
-    """One lattice size's histogram, rescaled by ``size ** dimension`` and ``size ** exponent``."""
+    """One lattice's histogram, rescaled by ``size ** dimension`` and ``size ** (exponent - 1)``."""
 
     size: int
     points: tuple[tuple[float, float], ...]
@@ -468,9 +468,31 @@ def collapse(
     than the lab has, and a collapse that fits its own exponents can always be made to overlay.
     ``residual`` is the root-mean-square scatter of ``ln`` density about the across-size mean in
     common rescaled bins: an overlay check, not a goodness-of-fit test.
+
+    ``density`` is counts per decade, which for ``p(s) ~ s**-alpha`` goes as ``s**(1 - alpha)``, so
+    the rescaling multiplies by ``s**(alpha - 1)``. Multiplying by ``s**alpha`` instead leaves a
+    factor of ``s`` in the ordinate: the curves then climb across the whole range and the scatter
+    measures that error rather than the collapse.
     """
     if not samples:
         raise ValueError("samples is empty")
+    curves = _curves(samples, dimension=dimension, exponent=exponent, ratio=ratio)
+    return Collapse(
+        dimension=dimension,
+        exponent=exponent,
+        curves=curves,
+        residual=_scatter(curves, bins=bins),
+    )
+
+
+def _curves(
+    samples: dict[int, tuple[int, ...] | list[int]],
+    *,
+    dimension: float,
+    exponent: float,
+    ratio: float,
+) -> tuple[Curve, ...]:
+    """One rescaled curve: ``x = s / L**dimension``, ``y = density * s ** (exponent - 1)``."""
     curves = []
     for size, sizes in sorted(samples.items()):
         if size < 1:
@@ -478,14 +500,119 @@ def collapse(
         points = []
         for item in histogram(sizes, ratio=ratio):
             centre = sqrt(item.low * item.high)
-            points.append((centre / size**dimension, item.density * centre**exponent))
+            points.append((centre / size**dimension, item.density * centre ** (exponent - 1.0)))
         curves.append(Curve(size=size, points=tuple(points)))
-    return Collapse(
-        dimension=dimension,
-        exponent=exponent,
-        curves=tuple(curves),
-        residual=_scatter(curves, bins=bins),
+    return tuple(curves)
+
+
+@dataclass(frozen=True)
+class Cutoff:
+    """The best cutoff dimension, the grid it was chosen from, and the curves it draws."""
+
+    dimension: float
+    residual: float
+    scan: tuple[tuple[float, float], ...]
+    curves: tuple[Curve, ...]
+
+
+#: The grid the cutoff dimension is scanned over, and its step.
+CUTOFF_LOW = 1.0
+CUTOFF_HIGH = 3.5
+CUTOFF_STEP = 0.05
+
+
+def cutoff_scan(
+    samples: dict[int, tuple[int, ...] | list[int]],
+    *,
+    exponent: float,
+    ratio: float = 1.5,
+    bins: int = 24,
+    low: float = CUTOFF_LOW,
+    high: float = CUTOFF_HIGH,
+    step: float = CUTOFF_STEP,
+) -> Cutoff:
+    """Scan ``x = s / L**D`` over a stated grid and keep the dimension whose curves scatter least.
+
+    The exponent stays an argument. Fitting it as well would let the collapse choose the shape it
+    is meant to be checking. ``D`` is a fitted overlay parameter, so its scatter is optimistic by
+    construction: it is reported beside the stated ``L**2`` collapse, never in place of it.
+    """
+    if not samples:
+        raise ValueError("samples is empty")
+    if not step > 0.0:
+        raise ValueError("step must be positive")
+    if not high > low:
+        raise ValueError("high must exceed low")
+    rows = []
+    best: Cutoff | None = None
+    for index in range(int((high - low) / step) + 1):
+        dimension = low + index * step
+        curves = _curves(samples, dimension=dimension, exponent=exponent, ratio=ratio)
+        residual = _scatter(curves, bins=bins)
+        rows.append((dimension, residual))
+        if best is None or residual < best.residual:
+            best = Cutoff(dimension=dimension, residual=residual, scan=(), curves=curves)
+    if best is None:
+        raise ValueError("the scan grid is empty")
+    return Cutoff(
+        dimension=best.dimension,
+        residual=best.residual,
+        scan=tuple(rows),
+        curves=best.curves,
     )
+
+
+@dataclass(frozen=True)
+class QuantileScaling:
+    """One quantile of each lattice's sizes, and how it grows with ``L``."""
+
+    quantile: float
+    values: tuple[tuple[int, float], ...]
+    exponent: float
+
+
+def quantile_scaling(
+    samples: dict[int, tuple[int, ...] | list[int]],
+    *,
+    quantiles: tuple[float, ...] = (0.9, 0.95, 0.99),
+) -> tuple[QuantileScaling, ...]:
+    """Measure the cutoff scale directly: a fixed quantile's growth with ``L``.
+
+    A power law with a cutoff ``s_c ~ L**D`` has its high quantiles growing as ``L**D`` as well,
+    so the slope of ``ln s_q`` against ``ln L`` estimates ``D`` with no overlay and no fit to the
+    picture.
+    It measures the sampled scale, not ``s_c``: the quantile approaches the cutoff only as ``q``
+    approaches one, and three lattices are two degrees of freedom, so the slope is reported with the
+    quantiles it came from rather than as a bare number.
+    """
+    if len(samples) < 2:
+        raise ValueError("at least two lattice sizes are needed")
+    rows = []
+    for quantile in quantiles:
+        if not 0.0 < quantile < 1.0:
+            raise ValueError("quantiles must be in (0, 1)")
+        points = []
+        for size, sizes in sorted(samples.items()):
+            if not sizes:
+                raise ValueError("sizes is empty")
+            ordered = sorted(sizes)
+            points.append((size, float(ordered[int(quantile * (len(ordered) - 1))])))
+        xs = [log(size) for size, _ in points]
+        ys = [log(value) for _, value in points]
+        mean_x = sum(xs) / len(xs)
+        mean_y = sum(ys) / len(ys)
+        numerator = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, ys, strict=True))
+        denominator = sum((x - mean_x) ** 2 for x in xs)
+        if denominator == 0.0:
+            raise ValueError("every lattice is the same size")
+        rows.append(
+            QuantileScaling(
+                quantile=quantile,
+                values=tuple(points),
+                exponent=numerator / denominator,
+            )
+        )
+    return tuple(rows)
 
 
 def _scatter(curves: tuple[Curve, ...], *, bins: int) -> float:
