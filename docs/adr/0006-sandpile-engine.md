@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed — awaiting the decision in [#131](https://github.com/JoeyHammoth/chaotic-automata/issues/131); not in force |
+| **Status** | Accepted 2026-12-07 — implemented in `crates/ca-sandpile` and [#131](https://github.com/JoeyHammoth/chaotic-automata/issues/131) |
 | **Deciders** | Project owner |
 | **Relates to** | [ADR 0002](0002-two-implementations-differential-testing.md) — the crate is paired with a Python reference, not shipped alone |
 | **Supersedes** | Nothing; the engine stack in [ADR 0004](0004-engine-stack.md) is unchanged |
@@ -49,7 +49,7 @@ is roughly fifteen small array operations, and at about a microsecond per numpy 
 the cost. A second index relaxer (`.scratch/sandpile_steady.py`, re-scanning each round) measured
 12,473 µs/drop at 64², so this is the shape and not one implementation's accident.
 
-## Proposed decision
+## Decision
 
 **Option 1: `crates/ca-sandpile`, a Rust kernel over `u32` cells invoked as a CLI the way `ca-diff` and
 `ca-cryptid` are, paired with a Python reference over a list grid and compared under ADR 0002.**
@@ -65,6 +65,28 @@ The crate also keeps `ca-core` untouched, which matters because its packed Life 
 ADR 0004) is load-bearing in `docs/methods.md` and would have to be either specialised back to Life or
 generalised away behind a trait the sandpile does not use. A third small engine is the cost this
 decision knowingly accepts.
+
+## The committed kernel
+
+`crates/ca-sandpile` implements the choice, and `src/computation_atlas/sandpile.py` is its Python
+reference over a plain list grid. The kernel's steady state is the probe's: the same seeded fill, the
+same 2,000-drop window at seed 13, five repeats, release build, on the machine above.
+
+| Size | µs/drop (median, min–max) | Topplings/drop | 10⁶ drops |
+|---|---:|---:|---:|
+| 64² | 13.7 (11.1–24.7) | 169 | 14 s |
+| 128² | 40.8 (29.4–50.1) | 378 | 41 s |
+| 256² | 16.0 (9.6–19.9) | 228 | 16 s |
+
+The toppling counts are the probe's own (169 / 378 / 228 per drop), which is what makes these rows the
+same walk and not a new one. The 128² row costing more than 256² is the same effect as before: a drop
+costs the topplings it causes, not the grid.
+
+The differential gate is `tests/test_sandpile_differential.py`: 3², 24² and 31², seeds 0 / 13 / 11,
+4 to 700 drops, the whole stable grid and the toppling count compared cell for cell with the
+reference, in the CI differential job beside `ca-diff` and `ca-cryptid`. The kernel relaxes a worklist
+over unstable sites and the reference rescans the grid, so agreement is the abelian property doing its
+job as well as the code being right.
 
 ## Consequences
 
@@ -86,8 +108,8 @@ decision knowingly accepts.
 
 ## What is not measured
 
-- One machine, one seeded run per size, throwaway probes. A committed kernel timed against a committed
-  reference is what #131's acceptance criteria ask for, and it does not exist yet.
+- One machine and five repeats per size, not a cross-machine calibration. The kernel and the
+  reference are committed, and the gate above is what holds them together.
 - The numpy worklist at 128² and 256²: each would cost hours at its measured rate, and 64² settled the
   ordering.
 - Whether a batching variant narrows the numpy gap. The per-round call count is structural, but a tuned
@@ -97,11 +119,17 @@ decision knowingly accepts.
 
 1. A numpy kernel measures under an hour per 10⁶ drops at 64² on the reference machine.
 2. The Rust kernel cannot be kept bit-exact with the Python reference within a milestone.
-3. M7 is cut at #26's remaining rows, in which case the crate is not built at all.
+3. M7 is cut at #26's remaining rows, in which case the crate is not extended past the page.
 
 ## Reproduction
 
-The probes are throwaway and not committed: `.scratch/sandpile_rust_probe.rs` (wave and worklist
-kernels), `.scratch/sandpile_numpy_worklist.py`, `.scratch/sandpile_steady.py`, and the reference they
-were all checked against. The measurements are quoted from the comments on #131, which carry the
-per-size ranges and the toppling counts.
+The kernel and its reference are committed:
+
+    cargo build -p ca-sandpile --release
+    ./target/release/ca-sandpile --lattice 64 --window 2000 --repeats 5 --seed 13
+    pytest -m differential tests/test_sandpile_differential.py
+
+The probes behind the table in "What was measured" are throwaway and not committed:
+`.scratch/sandpile_rust_probe.rs` (wave and worklist kernels), `.scratch/sandpile_numpy_worklist.py`,
+`.scratch/sandpile_steady.py`, and the reference they were all checked against. Those measurements are
+quoted from the comments on #131, which carry the per-size ranges and the toppling counts.

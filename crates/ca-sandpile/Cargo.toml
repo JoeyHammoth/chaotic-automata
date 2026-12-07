@@ -1,0 +1,11 @@
+[package]
+name = "ca-sandpile"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "The abelian sandpile kernel for M7, checked against the Python reference"
+
+[[bin]]
+name = "ca-sandpile"
+path = "src/main.rs"
