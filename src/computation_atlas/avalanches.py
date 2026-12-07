@@ -293,7 +293,10 @@ def interval(
     short tail is about three points below nominal. The estimate's bias does not explain that:
     at 150 sizes it is a fifth of a standard error, worth about half a point, and
     bias-corrected and jackknife-shifted intervals both left the rate where it was. A
-    150-point tail's interval is therefore reported as an interval on the estimate.
+    150-point tail's interval is therefore reported as an interval on the estimate. A likelihood
+    interval on the same seeds covers 468 of 500 at 150 sizes and 475 or 476 at 600, so about half
+    of the percentile's short-tail loss is its own asymmetry; the two are not separated by enough
+    to justify changing methods.
 
     ``mean`` is the point estimate on the sample itself, not the mean of the resamples, so the
     interval is always read around the number the fit actually reported.
