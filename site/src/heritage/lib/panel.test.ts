@@ -47,11 +47,29 @@ const document: HeritageDocument = {
   collapse: {
     dimension: 2,
     exponent: 1.337,
-    residual: 1.148,
+    residual: 0.286,
     curves: [
       { lattice: 64, points: [[0, 1]] },
       { lattice: 128, points: [[0, 1]] },
     ],
+    cutoff: {
+      dimension: 2.55,
+      residual: 0.219,
+      scan: [
+        [1.0, 0.35],
+        [2.55, 0.219],
+        [3.5, 0.41],
+      ],
+      curves: [
+        { lattice: 64, points: [[0, 1]] },
+        { lattice: 128, points: [[0, 1]] },
+      ],
+      quantiles: [
+        { quantile: 0.9, exponent: 1.436, values: [[64, 1035]] },
+        { quantile: 0.95, exponent: 1.793, values: [[64, 1822]] },
+        { quantile: 0.99, exponent: 2.141, values: [[64, 4399]] },
+      ],
+    },
   },
 };
 
@@ -83,10 +101,20 @@ describe('the heritage panel', () => {
     expect(provenance(document)).toContain('commit abc1234');
   });
 
-  it('calls the collapse an overlay check, with its scatter', () => {
-    expect(collapseClaim(document)).toContain('RMS scatter 1.15');
-    expect(collapseClaim(document)).toContain('not a fit');
-    expect(collapseClaim(document)).toContain('64², 128²');
+  it('calls the collapse an overlay check, with its scatter and the scan', () => {
+    const claim = collapseClaim(document);
+    expect(claim).toContain('RMS scatter 0.29');
+    expect(claim).toContain('not a fit');
+    expect(claim).toContain('64², 128²');
+    expect(claim).toContain('between 0.22 and 0.41');
+    expect(claim).toContain('do not identify one');
+    expect(claim).toContain('L^1.79');
+  });
+
+  it('states the scatter alone when the product has no cutoff scan', () => {
+    const without = { ...document, collapse: { ...document.collapse, cutoff: null } };
+    expect(collapseClaim(without)).toContain('RMS scatter 0.29');
+    expect(collapseClaim(without)).not.toContain('Scanning the cutoff dimension');
   });
 
   it('falls back to the first lattice when the chosen one is absent', () => {

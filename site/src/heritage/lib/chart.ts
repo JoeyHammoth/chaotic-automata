@@ -183,16 +183,20 @@ export function drawFits(canvas: HTMLCanvasElement, entry: LatticeEntry): void {
 export function drawCollapse(canvas: HTMLCanvasElement, collapse: HeritageDocument['collapse']): void {
   const context = canvas.getContext('2d');
   if (!context) return;
-  const all: Point[] = collapse.curves.flatMap((curve: CollapseCurve) => curve.points);
+  const curves = collapse.cutoff?.curves ?? collapse.curves;
+  const all: Point[] = curves.flatMap((curve: CollapseCurve) => curve.points);
   if (all.length === 0) return;
   const view = viewOf(canvas, boundsOf(all));
-  axes(context, canvas, view, 'size / L^2', 'density x s^alpha');
-  collapse.curves.forEach((curve, index) => {
+  const label = collapse.cutoff
+    ? `size / L^${collapse.cutoff.dimension.toFixed(2)}`
+    : 'size / L^2';
+  axes(context, canvas, view, label, 'density × s^(alpha-1)');
+  curves.forEach((curve, index) => {
     polyline(context, view, curve.points, colourAt(index));
   });
   legend(
     context,
-    collapse.curves.map((curve, index) => [
+    curves.map((curve, index) => [
       `L = ${curve.lattice}\u00b2`,
       colourAt(index),
     ]),

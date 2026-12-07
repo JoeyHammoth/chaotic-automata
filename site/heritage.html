@@ -77,10 +77,14 @@
       <section class="panel" aria-labelledby="collapse-heading">
         <h2 id="collapse-heading">Finite-size collapse</h2>
         <p class="lede">
-          Each lattice's histogram rescaled by <code>size / L²</code> and
-          <code>density × s^alpha</code>, at the mean of the three fitted exponents. The exponents
-          are arguments to the collapse, not fitted by it: a collapse that chooses its own exponents
-          can always be made to overlay.
+          Each lattice's histogram rescaled by <code>size / L^D</code> and
+          <code>density × s^(alpha − 1)</code>, at the mean of the three fitted exponents. Counts per
+          decade already fall as <code>s^(1 − alpha)</code>, so the ordinate multiplies by
+          <code>s^(alpha − 1)</code> and a clean power law draws a flat line. The exponent stays an
+          argument; <code>D</code> is scanned and the dimension whose curves scatter least is drawn.
+          A collapse that fits its own exponents can always be made to overlay, so the fitted
+          dimension is reported as an overlay parameter, beside a quantile the product measures
+          directly.
         </p>
         <figure class="pane">
           <canvas

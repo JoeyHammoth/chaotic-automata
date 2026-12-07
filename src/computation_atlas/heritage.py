@@ -221,6 +221,9 @@ def build(
 
     exponent = sum(entry["fit"]["alpha"] for entry in entries) / len(entries)
     collapsed = toolkit.collapse(pooled, dimension=DIMENSION, exponent=exponent)
+    # A cutoff dimension needs at least two lattices to be a scan rather than a single point.
+    cutoff = toolkit.cutoff_scan(pooled, exponent=exponent) if len(pooled) > 1 else None
+    quantiles = toolkit.quantile_scaling(pooled) if len(pooled) > 1 else ()
     return {
         "version": PRODUCT_VERSION,
         "generator": GENERATOR,
@@ -239,6 +242,25 @@ def build(
                 {"lattice": curve.size, "points": [list(point) for point in curve.points]}
                 for curve in collapsed.curves
             ],
+            "cutoff": None
+            if cutoff is None
+            else {
+                "dimension": cutoff.dimension,
+                "residual": cutoff.residual,
+                "scan": [[dimension, value] for dimension, value in cutoff.scan],
+                "curves": [
+                    {"lattice": curve.size, "points": [list(point) for point in curve.points]}
+                    for curve in cutoff.curves
+                ],
+                "quantiles": [
+                    {
+                        "quantile": row.quantile,
+                        "exponent": row.exponent,
+                        "values": [[size, value] for size, value in row.values],
+                    }
+                    for row in quantiles
+                ],
+            },
         },
     }
 

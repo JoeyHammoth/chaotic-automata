@@ -17,11 +17,13 @@ from computation_atlas.avalanches import (
     alpha,
     collapse,
     compare,
+    cutoff_scan,
     distance,
     fit,
     histogram,
     interval,
     least_squares,
+    quantile_scaling,
     sample,
     zeta,
 )
@@ -128,8 +130,9 @@ def test_both_fits_are_reported_side_by_side() -> None:
 def test_the_collapse_overlays_a_scaled_copy_with_the_right_dimension() -> None:
     base = sample(1.5, 4, 800, seed=11)
     samples = {64: base, 128: tuple(2 * size for size in base)}
-    right = collapse(samples, dimension=1.0, exponent=0.0)
-    wrong = collapse(samples, dimension=0.0, exponent=0.0)
+    # Doubling every size halves the ordinate, so alpha = 1 is the exponent that cancels it.
+    right = collapse(samples, dimension=1.0, exponent=1.0)
+    wrong = collapse(samples, dimension=0.0, exponent=1.0)
     assert right.residual < 0.1
     assert wrong.residual > 0.2
     assert len(right.curves) == 2
@@ -248,3 +251,29 @@ def test_the_comparison_carries_the_interval_of_the_fit_it_chose() -> None:
     sizes = sample(1.5, 4, 600, seed=11)
     result = compare(sizes, resamples=25, interval_resamples=40, seed=11)
     assert result.interval.low <= result.mle.alpha <= result.interval.high
+
+
+def test_the_collapse_flattens_a_power_law_instead_of_climbing() -> None:
+    # Counts per decade fall as s**(1 - alpha); scaling by s**(alpha - 1) must leave a flat line.
+    # Scaling by s**alpha instead leaves a factor of s, which showed up as a three-decade climb.
+    sizes = [value for value in sample(1.5, 4, 20_000, seed=5) if value <= 20_000]
+    curve = collapse({1: sizes}, dimension=1.0, exponent=1.5).curves[0]
+    ordinates = [y for _, y in curve.points if y > 0.0]
+    assert max(ordinates) / min(ordinates) < 1.5
+
+
+def test_the_quantile_slope_recovers_a_known_scaling() -> None:
+    base = sample(1.5, 1, 500, seed=9)
+    samples = {size: tuple(round(value * size**2) for value in base) for size in (64, 128, 256)}
+    rows = quantile_scaling(samples)
+    assert [row.quantile for row in rows] == [0.9, 0.95, 0.99]
+    for row in rows:
+        assert row.exponent == pytest.approx(2.0, abs=0.01)
+
+
+def test_the_cutoff_scan_reports_its_grid_and_keeps_the_best_curve() -> None:
+    samples = {size: sample(1.5, 4, 400, seed=size) for size in (16, 32, 64)}
+    scan = cutoff_scan(samples, exponent=1.5, low=1.0, high=2.0, step=0.25)
+    assert [round(dimension, 2) for dimension, _ in scan.scan] == [1.0, 1.25, 1.5, 1.75, 2.0]
+    assert scan.residual == min(value for _, value in scan.scan)
+    assert scan.curves == collapse(samples, dimension=scan.dimension, exponent=1.5).curves
