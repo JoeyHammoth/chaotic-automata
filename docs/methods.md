@@ -786,8 +786,9 @@ alternatives live in [the ADR](adr/0006-sandpile-engine.md) rather than being re
 `src/computation_atlas/heritage.py` runs the kernel at 64², 128² and 256², two recorded seeds
 each (11 and 23), and fits the topplings each drop causes. Every run fills to a mean height of
 2.05 and times 20,000 drops; a drop that topples nothing is not an avalanche and is not in the
-sample. The product is `products/heritage/avalanches.json` (20 KB), rebuilt in 25 s, and it
-carries its seeds, window, threshold and commit.
+sample. The product is `products/heritage/avalanches.json` (34 KB), rebuilt in 4 min, and it
+carries its seeds, window, threshold and commit. Most of that is the cutoff dimension's interval,
+which refits both parameters on 120 resampled tails; the fit and the fields alone take 25 s.
 
 | Lattice | Avalanches | Mean size | Max | alpha at `xmin = 10` | Tail | KS | p | Interval |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
@@ -811,12 +812,17 @@ a statement about every threshold. The collapse uses the mean of the three expon
 leaves an rms scatter of 0.29 in `ln` density: an overlay check, not a fit. Scanning the cutoff
 dimension over 1.0--3.5 moves that scatter only between 0.22 and 0.41, so the overlay does not
 identify one. Fitting `p(s) proportional to s^-alpha exp(-s/s_c)` by maximum likelihood does: the
-scale is 2,723, 16,337 and 93,307 topplings at 64², 128² and 256², which is `L^2.55`, and the
-fit's KS distance is 0.010, 0.008 and 0.008 against 0.135, 0.118 and 0.104 for the same counts
+scale is 2,723, 16,337 and 93,307 topplings at 64², 128² and 256², which is `L^2.55 (2.47-2.65)`,
+and the fit's KS distance is 0.010, 0.008 and 0.008 against 0.135, 0.118 and 0.104 for the same counts
 without a cutoff (the 5% point at these tail sizes is 0.012 to 0.013). The scale does not depend
 on where the fit starts: at `xmin = 100` it is 2,472 / 16,185 / 96,796 and at `xmin = 1000`
 2,815 / 17,799 / 100,678, giving 2.65 and 2.58 -- the same answer to a tenth, with the 64² scale
-the one that moves. The exponent does move as well (0.996 to 1.109) and is reported beside the
+the one that moves. The 2.47-2.65 is a percentile bootstrap of the slope over 40 resamples of
+each lattice's counts: the tail above `xmin` is drawn with replacement, both cutoff parameters are
+refitted on every draw, and the scale grid is held at the bounds the observed sample chose. It is
+the sampling error of `D` at the stated threshold, not the error of choosing the threshold or the
+family, its coverage was not measured, and it is a slope through three points; what it does show
+is that the threshold's own movement, 2.58 to 2.65, sits inside it. The exponent does move as well (0.996 to 1.109) and is reported beside the
 scale rather than instead of it. The 90th, 95th and 99th percentiles grow as `L^1.44`, `L^1.79`
 and `L^2.14`. Counts per decade fall as `s^(1 - alpha)`, so
 the ordinate is `density × s^(alpha - 1)`: scaling by `s^alpha` leaves a factor of `s` and the

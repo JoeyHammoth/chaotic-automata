@@ -757,6 +757,12 @@
       "tail": 11736
      }
     ],
+    "interval": {
+     "high": 2.6460554389362674,
+     "low": 2.4653297080197207,
+     "mean": 2.5494893360519786
+    },
+    "resamples": 40,
     "xmin": 10
    },
    "quantiles": [
@@ -1027,7 +1033,7 @@
   "exponent": 1.3152795155225159,
   "residual": 0.28636974758892125
  },
- "commit": "2a8cb31",
+ "commit": "ab0b937",
  "dimension": 2.0,
  "fill_height": 2.05,
  "generator": "python -m computation_atlas.heritage",

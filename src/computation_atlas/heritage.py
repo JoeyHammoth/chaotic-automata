@@ -53,6 +53,9 @@ DIMENSION = 2.0
 RESAMPLES = 40
 INTERVAL_RESAMPLES = 60
 
+#: Resamples behind the cutoff dimension's interval. Each one refits both cutoff parameters.
+SCALE_RESAMPLES = 40
+
 
 def find_binary(explicit: str | Path | None = None) -> Path:
     """The kernel, built. ``CA_SANDPILE_BIN`` wins so CI can point at its own build."""
@@ -160,6 +163,7 @@ def build(
     lattices: tuple[int, ...] = LATTICES,
     seeds: tuple[int, ...] = SEEDS,
     window: int = WINDOW,
+    cutoff_resamples: int = SCALE_RESAMPLES,
     commit: str | None = None,
 ) -> dict:
     """Run every (size, seed), pool each size's avalanches, and fit both ways."""
@@ -252,7 +256,13 @@ def build(
     collapsed = toolkit.collapse(pooled, dimension=DIMENSION, exponent=exponent)
     # A cutoff dimension needs at least two lattices to be a scan rather than a single point.
     cutoff = toolkit.cutoff_scan(pooled, exponent=exponent) if len(pooled) > 1 else None
-    scaling = toolkit.cutoff_scaling(pooled, xmin=XMIN) if len(pooled) > 1 else None
+    scaling = (
+        toolkit.cutoff_scaling(
+            pooled, xmin=XMIN, resamples=cutoff_resamples, seed=seeds[0]
+        )
+        if len(pooled) > 1
+        else None
+    )
     quantiles = toolkit.quantile_scaling(pooled) if len(pooled) > 1 else ()
     return {
         "version": PRODUCT_VERSION,
@@ -287,6 +297,12 @@ def build(
                 else {
                     "dimension": scaling.dimension,
                     "xmin": scaling.xmin,
+                    "resamples": scaling.resamples,
+                    "interval": {
+                        "mean": scaling.interval.mean,
+                        "low": scaling.interval.low,
+                        "high": scaling.interval.high,
+                    },
                     "fits": [
                         {
                             "lattice": size,

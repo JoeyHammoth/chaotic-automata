@@ -340,9 +340,16 @@ def test_a_seeded_cutoff_sample_comes_back_with_its_scale() -> None:
 
 def test_the_cutoff_scaling_recovers_a_known_dimension() -> None:
     samples = {size: cutoff_sample(1.5, size**2 / 8.0, 10, 4000, seed=size) for size in (32, 64)}
-    scaling = cutoff_scaling(samples, xmin=10)
+    scaling = cutoff_scaling(samples, xmin=10, resamples=6, seed=3)
     assert scaling.dimension == pytest.approx(2.0, abs=0.2)
     assert scaling.xmin == 10
+    assert scaling.resamples == 6
+    assert scaling.interval.mean == scaling.dimension, (
+        "the interval must sit around the slope the fits reported"
+    )
+    assert scaling.interval.low < scaling.dimension < scaling.interval.high
+    assert 0.0 < scaling.interval.high - scaling.interval.low < 1.0
+    assert scaling == cutoff_scaling(samples, xmin=10, resamples=6, seed=3)
     assert [size for size, _ in scaling.fits] == [32, 64]
     assert scaling.fits[0][1].scale < scaling.fits[1][1].scale
     with pytest.raises(ValueError, match="two lattice"):

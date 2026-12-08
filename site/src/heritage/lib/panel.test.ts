@@ -83,6 +83,8 @@ const document: HeritageDocument = {
       likelihood: {
         dimension: 2.55,
         xmin: 10,
+        resamples: 40,
+        interval: { mean: 2.55, low: 2.49, high: 2.61 },
         fits: [
           { lattice: 64, alpha: 0.996, scale: 2723, tail: 11296, distance: 0.0105 },
           { lattice: 128, alpha: 1.06, scale: 16337, tail: 11753, distance: 0.0075 },
@@ -146,7 +148,9 @@ describe('the heritage panel', () => {
   it('states the cutoff the likelihood identifies, with its distance', () => {
     const claim = likelihoodClaim(document);
     expect(claim).toContain('2,723, 16,337');
-    expect(claim).toContain('L^2.55');
+    expect(claim).toContain('L^2.55 (2.49–2.61');
+    expect(claim).toContain('40 resamples');
+    expect(claim).toContain('sampling error');
     expect(claim).toContain('0.007–0.011');
     expect(claim).toContain('0.118–0.135');
   });

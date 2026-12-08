@@ -22,7 +22,9 @@ def sample(binary, lattice, seed, *, drops=2000, height=2.05):
 
 
 def test_each_lattice_carries_its_runs_fit_and_both_drawings() -> None:
-    document = heritage.build(sampler=sample, lattices=(16, 32), seeds=(11,), window=2000)
+    document = heritage.build(
+        sampler=sample, lattices=(16, 32), seeds=(11,), window=2000, cutoff_resamples=3
+    )
     assert [entry["lattice"] for entry in document["lattices"]] == [16, 32]
     for entry in document["lattices"]:
         assert entry["fit"]["xmin"] == heritage.XMIN
@@ -60,7 +62,9 @@ def test_a_drop_that_topples_nothing_is_not_an_avalanche() -> None:
 
 
 def test_the_collapse_names_every_size_and_a_single_exponent() -> None:
-    document = heritage.build(sampler=sample, lattices=(16, 32), seeds=(11,), window=2000)
+    document = heritage.build(
+        sampler=sample, lattices=(16, 32), seeds=(11,), window=2000, cutoff_resamples=3
+    )
     collapse = document["collapse"]
     assert [curve["lattice"] for curve in collapse["curves"]] == [16, 32]
     assert collapse["dimension"] == heritage.DIMENSION
@@ -81,6 +85,12 @@ def test_the_collapse_names_every_size_and_a_single_exponent() -> None:
     assert [row["lattice"] for row in likelihood["fits"]] == [16, 32]
     assert all(row["scale"] > 0.0 for row in likelihood["fits"])
     assert all("tail" in row and "distance" in row for row in likelihood["fits"])
+    assert likelihood["resamples"] == 3
+    assert likelihood["interval"]["mean"] == likelihood["dimension"]
+    # Both lattices draw the same law here, so the slope itself is near zero and a three-draw
+    # percentile need not straddle it; that the interval brackets a known dimension is measured
+    # on samples with a real scaling in tests/test_avalanches.py.
+    assert likelihood["interval"]["low"] <= likelihood["interval"]["high"]
 
 
 def test_the_same_sample_renders_the_same_bytes() -> None:
@@ -119,7 +129,14 @@ def test_the_committed_product_carries_its_provenance() -> None:
         assert [size for size, _ in row["values"]] == list(heritage.LATTICES)
     likelihood = cutoff["likelihood"]
     assert likelihood["xmin"] == heritage.XMIN
+    assert likelihood["resamples"] == heritage.SCALE_RESAMPLES
     assert 2.0 < likelihood["dimension"] < 3.0
+    assert likelihood["interval"]["mean"] == likelihood["dimension"]
+    assert (
+        likelihood["interval"]["low"]
+        < likelihood["dimension"]
+        < likelihood["interval"]["high"]
+    )
     assert [row["lattice"] for row in likelihood["fits"]] == list(heritage.LATTICES)
     scales = [row["scale"] for row in likelihood["fits"]]
     assert scales[0] < scales[1] < scales[2]
