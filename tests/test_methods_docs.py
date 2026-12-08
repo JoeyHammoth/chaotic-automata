@@ -7,15 +7,17 @@ heritage document, M1 from the atlas manifest and the tile pyramid on disk, M2 f
 panel, M4 from the stress panel and the noise overlay, M5b from the verifier manifest and the
 committed ladder. No kernel and no rebuild is needed.
 
-M3 and M5a are not checked here because no product carries their numbers: M3 quotes engine tests,
-benchmarks and Golly fixtures, and M5a is a design section with no implementation. Their figures are
-pinned by the Rust and page tests that produce them, not by a committed document this module could
-read.
+M3 is checked against docs/performance.md rather than a product: its HashLife figures are that
+page's tables, and the test parses them. What M3 measures only in its own section -- the
+edge-to-edge array's 2,307,268 nodes and 274 MB, and the 279 MB that preceded it -- stays
+unchecked, and the Golly fixtures are pinned by the Rust tests that read them. M5a is not checked
+because it is a design section with no implementation.
 """
 
 from __future__ import annotations
 
 import json
+import re
 from fractions import Fraction
 from pathlib import Path
 
@@ -28,6 +30,7 @@ STRESS = Path("products/stress/panel.json")
 NOISE = Path("products/noise/manifest.json")
 VERIFIER = Path("products/verifier/manifest.json")
 LADDER = Path("products/verifier/cryptid-ladder.json")
+PERFORMANCE = Path("docs/performance.md")
 
 #: The threshold rows quoted in the sentence beside the M7 table.
 QUOTED_THRESHOLDS = (4, 20)
@@ -313,6 +316,64 @@ def test_the_m4_sentences_quote_the_product() -> None:
         f"{Fraction(0.125)} it is {round(anchors[0.125]['collapsed_fraction'] * 100)}%"
     )
     quoted(text, collapsed, "M4's collapsed share")
+
+
+def test_the_m3_benchmarks_are_the_performance_pages() -> None:
+    """M3's HashLife figures are the ones on the performance page, read from its tables.
+
+    M3 has no product: its numbers come from a benchmark run and a Golly capture, so the only
+    committed record is docs/performance.md. The checks parse that page's two HashLife tables
+    rather than search its prose, and compare the figures M3 repeats. What M3 measures only in
+    its own section -- the edge-to-edge array's 2,307,268 nodes and 274 MB, and the 279 MB it
+    replaced -- is not checked here, and neither are the Golly fixtures, which the Rust tests
+    pin.
+    """
+    text = prose("## M3")
+    page = PERFORMANCE.read_text(encoding="utf-8")
+    table = {
+        row[0]: row
+        for row in (
+            [cell.strip() for cell in line.strip().strip("|").split("|")]
+            for line in page.splitlines()
+            if line.startswith("| ")
+        )
+    }
+
+    glider = table["Glider, 3×3"]
+    generations = int(glider[1].replace(",", ""))
+    assert generations == 2**20, f"the benchmark covers {generations} generations"
+    quoted(text, "`2^20` generations", "M3's glider ensemble")
+    milliseconds = float(glider[2].split()[0])
+    assert 0.5 <= milliseconds <= 1.5, f"the glider takes {milliseconds} ms"
+    quoted(text, "about a millisecond", "M3's glider time")
+
+    soups = sorted(
+        int(name.split()[1].split("×")[0]) for name in table if name.startswith("Soup ")
+    )
+    assert soups == [64, 128, 256], soups
+    quoted(text, "chaotic soups at 64, 128 and 256 cells", "M3's soup sizes")
+
+    assert table["Macrocell"][3] == table["Grid"][3] == "987,560", table["Macrocell"]
+    quoted(text, "987,560 of them", "M3's spaced array")
+    assert "node cap of 4,194,304" in page, "the performance page must state the cap it measured"
+    quoted(text, "4,194,304", "M3's node cap")
+
+    assert "6154×6154" in page and "258,764 live cells" in page, "the fixture's geometry"
+    quoted(text, "6154×6154 with 258,764 cells", "M3's array")
+    size = re.search(r"\(([\d,]+) bytes\)", page)
+    assert size, "the performance page must state the fixture's size"
+    fixtures = int(size.group(1).replace(",", ""))
+    quoted(text, f"{fixtures / 1e6:.1f} MB as an M2 file", "M3's macrocell size")
+    quoted(text, f"{6154**2 / 1e6:.0f} MB as a byte grid", "M3's grid size")
+
+    memory = re.search(r"\*\*(\d+) MB\*\* for the macrocell path against \*\*(\d+) MB\*\*", page)
+    assert memory, "the performance page must state both module-memory figures"
+    macrocell, grid = memory.groups()
+    quoted(text, f"{macrocell} MB of module memory", "M3's macrocell memory")
+    quoted(text, f"the {grid} MB", "M3's grid memory")
+    assert "12th Gen Intel Core i7-12650H" in page, "the machine the table was taken on"
+    quoted(text, "the machine it was taken on, are in `docs/performance.md`", "M3's link")
+    quoted(text, "measured in `docs/performance.md`", "M3's reader-cost link")
 
 
 def test_the_m5b_class_counts_are_the_products() -> None:
