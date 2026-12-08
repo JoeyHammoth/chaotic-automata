@@ -70,6 +70,11 @@ def test_the_m7_sentences_quote_the_product() -> None:
         "lowest scan scatter": f"{min(value for _, value in cutoff['scan']):.2f}",
         "highest scan scatter": f"{max(value for _, value in cutoff['scan']):.2f}",
         "likelihood dimension": f"L^{likelihood['dimension']:.2f}",
+        "the cutoff dimension's interval": (
+            f"L^{likelihood['dimension']:.2f} "
+            f"({likelihood['interval']['low']:.2f}-{likelihood['interval']['high']:.2f}"
+        ),
+        "the cutoff interval's resamples": f"{likelihood['resamples']} resamples",
     }
     for row in cutoff["quantiles"]:
         percentile = round(row["quantile"] * 100)

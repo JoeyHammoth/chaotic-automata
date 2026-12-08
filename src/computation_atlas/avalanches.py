@@ -18,7 +18,8 @@ The pieces, all deterministic for a seed:
   coverage is tested against seeded samples of a known exponent
 - :func:`cutoff_fit`, the same likelihood with an exponential cutoff, ``s**-alpha exp(-s / s_c)``,
   which reports the scale a finite-size collapse is trying to see rather than the scatter of an
-  overlay that can always be tuned
+  overlay that can always be tuned, and :func:`cutoff_scaling`, which refits it on resampled counts
+  so the dimension read off three lattices comes with the sampling error it has
 
 The p-value is conditional on ``xmin``. A far tail with twenty points cannot separate an exponential
 from a power law, so :func:`fit` refuses a tail below ``min_tail_fraction`` instead of reporting a
@@ -687,17 +688,41 @@ def cutoff_fit(
     )
 
 
+#: Resamples of each lattice's counts behind the cutoff dimension's interval.
+SCALE_RESAMPLES = 40
+
+
 @dataclass(frozen=True)
 class CutoffScaling:
-    """Every lattice's cutoff fit, and the slope of ``ln scale`` against ``ln L``."""
+    """Every lattice's cutoff fit, the slope of ``ln scale`` against ``ln L``, and its bound."""
 
     dimension: float
     xmin: int
     fits: tuple[tuple[int, CutoffFit], ...]
+    interval: Interval
+    resamples: int
+
+
+def _scale_slope(points: list[tuple[int, float]]) -> float:
+    """The slope of ``ln scale`` against ``ln L`` through (lattice, scale) points."""
+    xs = [log(size) for size, _ in points]
+    ys = [log(scale) for _, scale in points]
+    mean_x = sum(xs) / len(xs)
+    mean_y = sum(ys) / len(ys)
+    numerator = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, ys, strict=True))
+    denominator = sum((x - mean_x) ** 2 for x in xs)
+    if denominator == 0.0:
+        raise ValueError("every lattice is the same size")
+    return numerator / denominator
 
 
 def cutoff_scaling(
-    samples: dict[int, tuple[int, ...] | list[int]], *, xmin: int
+    samples: dict[int, tuple[int, ...] | list[int]],
+    *,
+    xmin: int,
+    resamples: int = SCALE_RESAMPLES,
+    seed: int = 0,
+    level: float = 0.95,
 ) -> CutoffScaling:
     """Fit the cutoff at every lattice and measure how its scale grows with ``L``.
 
@@ -705,23 +730,60 @@ def cutoff_scaling(
     exponent: each lattice's scale is a maximum-likelihood estimate from that lattice's counts.
     Three lattices are two degrees of freedom, so the per-lattice fits are returned beside the
     slope rather than summarised into it.
+
+    The interval is a percentile bootstrap over each lattice's counts at the stated threshold: the
+    tail above ``xmin`` is resampled with replacement, both parameters are refitted, and the slope
+    is recomputed, ``resamples`` times with one seed. That is the sampling error of ``D`` through
+    the three scales. It is not the error of choosing the threshold, of choosing the family, or of
+    treating three lattice sizes as a scaling law: those are arguments of the model, and a
+    resample of a finite lattice cannot speak to them. The scale grid is held at the bounds the
+    observed sample chose, so every draw is fitted over the same window; a draw whose scale lands
+    on either bound carries no scale and is dropped rather than counted as a measurement.
     """
     if len(samples) < 2:
         raise ValueError("at least two lattice sizes are needed")
+    if resamples < 1:
+        raise ValueError("resamples must be at least 1")
+    if not 0.0 < level < 1.0:
+        raise ValueError("level must be in (0, 1)")
     rows = []
+    tails: dict[int, list[int]] = {}
+    grids: dict[int, tuple[float, float]] = {}
     for size, sizes in sorted(samples.items()):
         if size < 1:
             raise ValueError("sizes must be at least 1")
-        rows.append((size, cutoff_fit(sizes, xmin=xmin)))
-    xs = [log(size) for size, _ in rows]
-    ys = [log(fitted.scale) for _, fitted in rows]
-    mean_x = sum(xs) / len(xs)
-    mean_y = sum(ys) / len(ys)
-    numerator = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, ys, strict=True))
-    denominator = sum((x - mean_x) ** 2 for x in xs)
-    if denominator == 0.0:
-        raise ValueError("every lattice is the same size")
-    return CutoffScaling(dimension=numerator / denominator, xmin=xmin, fits=tuple(rows))
+        tail = [value for value in sizes if value >= xmin]
+        rows.append((size, cutoff_fit(tail, xmin=xmin)))
+        tails[size] = tail
+        top = float(max(tail))
+        grids[size] = (top / 1000.0, top * 20.0)
+    dimension = _scale_slope([(size, fitted.scale) for size, fitted in rows])
+
+    rng = random.Random(seed)
+    drawn = []
+    for _ in range(resamples):
+        points = []
+        for size, tail in tails.items():
+            floor, ceiling = grids[size]
+            draw = [tail[rng.randrange(len(tail))] for _ in range(len(tail))]
+            fitted = cutoff_fit(draw, xmin=xmin, low=floor, high=ceiling)
+            if fitted.scale <= floor * 1.01 or fitted.scale >= ceiling / 1.01:
+                break  # a scale at the grid's bound is the grid's answer, not a draw's
+            points.append((size, fitted.scale))
+        else:
+            drawn.append(_scale_slope(points))
+    if not drawn:
+        raise ValueError("no resample identified a cutoff dimension")
+    drawn.sort()
+    low = drawn[int((1.0 - level) / 2.0 * (len(drawn) - 1))]
+    high = drawn[int((1.0 + level) / 2.0 * (len(drawn) - 1))]
+    return CutoffScaling(
+        dimension=dimension,
+        xmin=xmin,
+        fits=tuple(rows),
+        interval=Interval(dimension, low, high),
+        resamples=resamples,
+    )
 
 
 @dataclass(frozen=True)
