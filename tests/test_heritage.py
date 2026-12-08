@@ -34,6 +34,10 @@ def test_each_lattice_carries_its_runs_fit_and_both_drawings() -> None:
         assert entry["least_squares"]["slope"] < 0.0
         assert entry["points"], "the page needs the binned counts"
         assert entry["model"], "the page needs the fitted model"
+        assert entry["cutoff_model"], "the page needs the fitted cutoff model"
+        assert len(entry["cutoff_model"]) == len(entry["model"]), (
+            "both models are drawn over the same bins"
+        )
         assert entry["interval"]["low"] < entry["interval"]["high"]
         thresholds = entry["thresholds"]
         assert [row["xmin"] for row in thresholds] == list(heritage.THRESHOLDS)
@@ -112,7 +116,10 @@ def test_the_committed_product_carries_its_provenance() -> None:
         assert 1.0 < entry["fit"]["alpha"] < 2.5
         assert entry["fit"]["xmin"] == heritage.XMIN
         assert entry["interval"]["low"] <= entry["interval"]["high"]
-        assert entry["points"] and entry["model"]
+        assert entry["points"] and entry["model"] and entry["cutoff_model"]
+        assert entry["cutoff_model"][-1][1] < entry["cutoff_model"][0][1], (
+            "a cutoff law falls across the histogram it is drawn on"
+        )
         assert [row["xmin"] for row in entry["thresholds"]] == list(heritage.THRESHOLDS)
         for row in entry["thresholds"]:
             assert 1.0 < row["alpha"] < 2.5

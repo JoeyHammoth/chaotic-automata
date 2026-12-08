@@ -38,6 +38,7 @@ export interface LatticeEntry {
   least_squares: { slope: number; line: [number, number][] };
   points: [number, number][];
   model: [number, number][];
+  cutoff_model: [number, number][];
   thresholds: ThresholdFit[];
 }
 

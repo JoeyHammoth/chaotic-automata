@@ -20,7 +20,7 @@ from __future__ import annotations
 import json
 import subprocess
 from collections import Counter
-from math import log, log10, sqrt
+from math import exp, log, log10, sqrt
 from pathlib import Path
 
 from . import avalanches as toolkit
@@ -129,6 +129,28 @@ def _model(alpha: float, xmin: int, bins: tuple[toolkit.Bin, ...]) -> list[list[
     return points
 
 
+def _cutoff_model(
+    alpha: float, scale: float, xmin: int, bins: tuple[toolkit.Bin, ...]
+) -> list[list[float]]:
+    """The fitted cutoff law's counts per decade at the same centres, for the page to draw.
+
+    The normaliser is the :func:`computation_atlas.avalanches.weighted` the fit maximised, so the
+    drawn curve cannot disagree with the reported scale and distance. It is drawn over the bins
+    the counts have and stops with them: past a few cutoff scales the curve leaves the histogram
+    rather than inventing a tail nothing was observed in.
+    """
+    total = toolkit.weighted(alpha, scale, xmin)
+    points = []
+    for item in bins:
+        centre = sqrt(item.low * item.high)
+        if centre < xmin or item.count == 0:
+            continue
+        # counts per decade: p(centre) * ln(10) * centre
+        density = centre**-alpha * exp(-centre / scale) / total * log(10.0) * centre
+        points.append([log10(centre), log10(density)])
+    return points
+
+
 def _line(sizes: list[int], slope: float) -> list[list[float]]:
     """The least-squares line's two endpoints, through the means of the log sizes and counts."""
     counts = Counter(sizes)
@@ -221,6 +243,9 @@ def build(
                 }
             )
         pooled[lattice] = sizes
+        # Fitted here as well as in `cutoff_scaling`, so a single-lattice build still has a curve
+        # to draw; the fits are deterministic and the same tails give the same parameters.
+        law = toolkit.cutoff_fit(sizes, xmin=XMIN)
         entries.append(
             {
                 "lattice": lattice,
@@ -248,6 +273,7 @@ def build(
                 },
                 "points": _points(comparison.bins),
                 "model": _model(comparison.mle.alpha, comparison.mle.xmin, comparison.bins),
+                "cutoff_model": _cutoff_model(law.alpha, law.scale, XMIN, comparison.bins),
                 "thresholds": thresholds,
             }
         )
