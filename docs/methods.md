@@ -824,13 +824,16 @@ each lattice's counts: the tail above `xmin` is drawn with replacement, both cut
 refitted on every draw, and the scale grid is held at the bounds the observed sample chose. It is
 the sampling error of `D` at the stated threshold, not the error of choosing the threshold or the
 family, and it is a slope through three points. Its coverage was measured on the family the fit
-assumes: twelve seeded draws of 3,000 avalanches per lattice at 64², 128² and 256², forty
-resamples, where eleven intervals held `D = 2` and the widths ran 0.43 to 0.77. At that ensemble
-size the band is a rough statement of sampling error rather than a 95% guarantee, and the
-product's tails are about six times larger. What it does show is that the threshold's own
-movement, 2.58 to 2.65, sits inside it. The exponent does move as well (0.996 to 1.109) and is reported beside the
-scale rather than instead of it. The 90th, 95th and 99th percentiles grow as `L^1.44`, `L^1.79`
-and `L^2.14`. Counts per decade fall as `s^(1 - alpha)`, so
+assumes, at two tail sizes: twelve seeded draws of 3,000 avalanches per lattice at 64², 128² and
+256², forty resamples, where eleven intervals held `D = 2` and the widths ran 0.43 to 0.77; and
+twelve draws of 11,700 per lattice -- the product's own tail size, 11,296 to 11,753 above
+`xmin = 10` -- where all twelve held `D = 2`, the widths ran 0.27 to 0.41 and the estimates 1.91
+to 2.11. At 3,000 the band is a rough statement of sampling error rather than a 95% guarantee;
+at the product's size it is narrower, and twelve draws cannot place a 95% rate closer than a few
+points, so that is a measured band and not a coverage guarantee. What it does show is that the
+threshold's own movement, 2.58 to 2.65, sits inside it. The exponent does move as well (0.996 to
+1.109) and is reported beside the scale rather than instead of it. The 90th, 95th and 99th
+percentiles grow as `L^1.44`, `L^1.79` and `L^2.14`. Counts per decade fall as `s^(1 - alpha)`, so
 the ordinate is `density × s^(alpha - 1)`: scaling by `s^alpha` leaves a factor of `s` and the
 curves climb three decades instead of flattening. The earlier scatter of 1.15 was that climb, and
 `tests/test_avalanches.py` now pins the flat ordinate a pure power law must give.

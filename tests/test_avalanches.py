@@ -361,7 +361,9 @@ def test_the_cutoff_dimension_interval_covers_the_dimension_it_was_drawn_from() 
 
     Twelve seeded draws of 3,000 avalanches on each of 64², 128² and 256² at ``s_c = L**2 / 8``,
     forty resamples: eleven intervals held ``D = 2``, with widths of 0.43 to 0.77 and point
-    estimates from 1.67 to 2.17. That is the calibration the docstring records, and it is the
+    estimates from 1.67 to 2.17. At the product's own tail size, twelve draws of 11,700 per
+    lattice held ``D = 2`` twelve times, with widths of 0.27 to 0.41. That is the calibration the
+    docstring records, and it is the
     family's own coverage -- a sandpile the family does not describe is outside it. The suite
     cannot afford twelve draws at that size, so this runs three at 600 avalanches on two lattices,
     where the slope is noisier than its own resamples suggest and the band is correspondingly wide:
