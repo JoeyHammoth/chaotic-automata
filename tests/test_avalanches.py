@@ -355,3 +355,30 @@ def test_the_cutoff_scaling_recovers_a_known_dimension() -> None:
     with pytest.raises(ValueError, match="two lattice"):
         cutoff_scaling({32: samples[32]}, xmin=10)
 
+
+def test_the_cutoff_dimension_interval_covers_the_dimension_it_was_drawn_from() -> None:
+    """The dimension comes with a band; the band has to hold the dimension it was drawn from.
+
+    Twelve seeded draws of 3,000 avalanches on each of 64², 128² and 256² at ``s_c = L**2 / 8``,
+    forty resamples: eleven intervals held ``D = 2``, with widths of 0.43 to 0.77 and point
+    estimates from 1.67 to 2.17. That is the calibration the docstring records, and it is the
+    family's own coverage -- a sandpile the family does not describe is outside it. The suite
+    cannot afford twelve draws at that size, so this runs three at 600 avalanches on two lattices,
+    where the slope is noisier than its own resamples suggest and the band is correspondingly wide:
+    the floor is two of three, not a 95% guarantee.
+    """
+    covered = 0
+    widths = []
+    for seed in range(3):
+        samples = {
+            size: cutoff_sample(1.5, size**2 / 8.0, 10, 600, seed=200 + seed * 5 + size)
+            for size in (16, 32)
+        }
+        scaling = cutoff_scaling(samples, xmin=10, resamples=6, seed=seed)
+        covered += scaling.interval.low <= 2.0 <= scaling.interval.high
+        widths.append(scaling.interval.high - scaling.interval.low)
+    assert covered >= 2, f"only {covered} of 3 cutoff-dimension intervals held D = 2"
+    assert all(0.2 < width < 2.0 for width in widths), (
+        f"the widths were {[round(width, 3) for width in widths]}"
+    )
+
