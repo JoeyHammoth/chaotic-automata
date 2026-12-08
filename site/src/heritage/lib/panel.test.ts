@@ -8,6 +8,7 @@ import {
   formatTail,
   likelihoodClaim,
   provenance,
+  scanIntervalLabel,
   thresholdClaim,
   thresholdRows,
   type HeritageDocument,
@@ -168,6 +169,13 @@ describe('the heritage panel', () => {
     expect(likelihoodClaim(without)).not.toContain('L^');
     const none = { ...document, collapse: { ...document.collapse, cutoff: null } };
     expect(likelihoodClaim(none)).toBe('');
+  });
+
+  it('names the band the scan chart draws around the likelihood dimension', () => {
+    expect(scanIntervalLabel({ mean: 2.55, low: 2.49, high: 2.61 })).toBe(
+      'likelihood 2.49–2.61',
+    );
+    expect(scanIntervalLabel({ mean: 2.55, low: 2.4, high: 2.7 })).toBe('likelihood 2.40–2.70');
   });
 
   it('falls back to the first lattice when the chosen one is absent', () => {

@@ -25,6 +25,8 @@ test('the collapse is drawn from the product, not recomputed', async ({ page }) 
   await expect(page.locator('#cutoff-claim')).toContainText('16,337');
   await expect(page.locator('#scan-chart')).toBeVisible();
   await expect(page.locator('#scan-caption')).toContainText('flat scan');
+  await expect(page.locator('#scan-caption')).toContainText('band around it');
+  await expect(page.locator('#scan-chart')).toHaveAttribute('aria-label', /band around it/);
 });
 
 test('the same counts are fitted at three thresholds', async ({ page }) => {
