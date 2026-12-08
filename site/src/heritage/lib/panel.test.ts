@@ -152,6 +152,7 @@ describe('the heritage panel', () => {
     const claim = likelihoodClaim(document);
     expect(claim).toContain('2,723, 16,337');
     expect(claim).toContain('L^2.55 (2.49–2.61');
+    expect(claim).toContain('a band 0.12 wide');
     expect(claim).toContain('40 resamples');
     expect(claim).toContain('sampling error');
     expect(claim).toContain('0.007–0.011');
