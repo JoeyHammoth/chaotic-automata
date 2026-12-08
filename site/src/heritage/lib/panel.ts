@@ -203,6 +203,11 @@ export function likelihoodClaim(document: HeritageDocument): string {
   );
 }
 
+/** The band the scan chart draws around the likelihood's dimension, named in its legend. */
+export function scanIntervalLabel(interval: Interval): string {
+  return `likelihood ${interval.low.toFixed(2)}–${interval.high.toFixed(2)}`;
+}
+
 /** The entry the fit chart draws, defaulting to the middle lattice the product carries. */
 export function entryFor(document: HeritageDocument, lattice: number): LatticeEntry {
   const chosen = document.lattices.find((entry) => entry.lattice === lattice);
