@@ -573,7 +573,7 @@ sample and its own slope is nearly meaningless. The interval is a percentile boo
 | L | δ̂ | 95% interval | verdict |
 |---|---|---|---|
 | 512 | 0.180 | 0.139 - 0.216 | consistent |
-| 1024 | 0.137 | 0.115 - 0.155 | consistent |
+| 1024 | 0.136 | 0.115 - 0.155 | consistent |
 
 The two lattices straddle the quoted `δ = 0.159464(6)`, which is what a finite-size estimate at this
 ensemble size looks like; neither is a claim to the quoted precision. The tolerance is stated as
