@@ -740,14 +740,17 @@ def cutoff_scaling(
     observed sample chose, so every draw is fitted over the same window; a draw whose scale lands
     on either bound carries no scale and is dropped rather than counted as a measurement.
 
-    Coverage was measured on the family the fit assumes: twelve seeded draws of 3,000 avalanches
-    at each of 64², 128² and 256², with ``s_c = L**2 / 8`` and forty resamples. Eleven of the
-    twelve intervals held ``D = 2``; the widths ran 0.43 to 0.77, and the point estimates
-    themselves ranged 1.67 to 2.17. A band that wide around a slope through three scales is a
-    rough statement of sampling error at that ensemble size rather than a 95% guarantee, and the
-    product's tails are about six times larger, where the same estimator is narrower but was not
-    measured. The draws come from the fitted family, so misspecification -- a sandpile whose
-    cutoff is not exponential -- is outside the measurement entirely.
+    Coverage was measured on the family the fit assumes, at two tail sizes. Twelve seeded draws
+    of 3,000 avalanches at each of 64², 128² and 256², with ``s_c = L**2 / 8`` and forty
+    resamples, gave eleven intervals holding ``D = 2``, widths of 0.43 to 0.77 and point estimates
+    from 1.67 to 2.17: at that ensemble size a band around a slope through three scales is a rough
+    statement of sampling error rather than a 95% guarantee. At the product's own tail size --
+    twelve draws of 11,700 avalanches per lattice, the 11,296 to 11,753 the heritage fits leave
+    above ``xmin = 10`` -- all twelve held ``D = 2``, the widths ran 0.27 to 0.41 and the estimates
+    1.91 to 2.11. Twelve draws cannot place a 95% rate closer than a few points, so that is a
+    narrower band measured where the product is read, not a coverage guarantee. The product's own
+    counts were not refitted. The draws come from the fitted family, so misspecification -- a
+    sandpile whose cutoff is not exponential -- is outside the measurement entirely.
     """
     if len(samples) < 2:
         raise ValueError("at least two lattice sizes are needed")
