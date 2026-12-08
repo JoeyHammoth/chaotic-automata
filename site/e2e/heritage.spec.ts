@@ -10,6 +10,7 @@ test('both fits and the interval are read from the product', async ({ page }) =>
   await expect(page.locator('#fit-table')).toContainText('1.369');
   await expect(page.locator('#fit-table')).toContainText('-0.785');
   await expect(page.locator('#fit-claim')).toContainText('rejected');
+  await expect(page.locator('#fit-caption')).toContainText('with and without a cutoff');
 });
 
 test('the collapse is drawn from the product, not recomputed', async ({ page }) => {

@@ -34,6 +34,7 @@ const document: HeritageDocument = {
       least_squares: { slope: -0.785, line: [[0, 3], [4, 0]] },
       points: [[0, 3]],
       model: [[0, 3]],
+      cutoff_model: [[0, 3]],
       thresholds: [
         { xmin: 4, alpha: 1.316, interval: { mean: 1.316, low: 1.313, high: 1.319 }, tail: 13500, fraction: 0.77, distance: 0.136, p: 0 },
         { xmin: 10, alpha: 1.369, interval: { mean: 1.369, low: 1.365, high: 1.373 }, tail: 11231, fraction: 0.64, distance: 0.135, p: 0 },
@@ -49,6 +50,7 @@ const document: HeritageDocument = {
       least_squares: { slope: -0.472, line: [[0, 3], [5, 0]] },
       points: [[0, 3]],
       model: [[0, 3]],
+      cutoff_model: [[0, 3]],
       thresholds: [
         { xmin: 4, alpha: 1.271, interval: { mean: 1.271, low: 1.269, high: 1.273 }, tail: 13800, fraction: 0.78, distance: 0.124, p: 0 },
         { xmin: 10, alpha: 1.305, interval: { mean: 1.305, low: 1.302, high: 1.308 }, tail: 11705, fraction: 0.66, distance: 0.118, p: 0 },

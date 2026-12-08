@@ -814,7 +814,9 @@ dimension over 1.0--3.5 moves that scatter only between 0.22 and 0.41, so the ov
 identify one. Fitting `p(s) proportional to s^-alpha exp(-s/s_c)` by maximum likelihood does: the
 scale is 2,723, 16,337 and 93,307 topplings at 64², 128² and 256², which is `L^2.55 (2.47-2.65)`,
 and the fit's KS distance is 0.010, 0.008 and 0.008 against 0.135, 0.118 and 0.104 for the same counts
-without a cutoff (the 5% point at these tail sizes is 0.012 to 0.013). The scale does not depend
+without a cutoff (the 5% point at these tail sizes is 0.012 to 0.013). The page draws that law
+over each lattice's histogram beside the pure power law, so the two distances are a shape and not
+only a number: where the counts bend away from the line, the drawn cutoff follows. The scale does not depend
 on where the fit starts: at `xmin = 100` it is 2,472 / 16,185 / 96,796 and at `xmin = 1000`
 2,815 / 17,799 / 100,678, giving 2.65 and 2.58 -- the same answer to a tenth, with the 64² scale
 the one that moves. The 2.47-2.65 is a percentile bootstrap of the slope over 40 resamples of

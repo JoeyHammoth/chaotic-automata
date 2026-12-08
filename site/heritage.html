@@ -29,9 +29,9 @@
         <p class="lede">
           Counts per decade against avalanche size, both axes logarithmic. The binned counts are the
           kernel's topplings per drop, pooled over two recorded seeds. The solid line is the fitted
-          power law and the dashed line is the heritage fit — a straight line through
-          <code>log10(count)</code> against <code>log10(size)</code>, pulled up by the bulk at small
-          sizes.
+          power law, the dotted line is the same fit with an exponential cutoff, and the dashed line
+          is the heritage fit — a straight line through <code>log10(count)</code> against
+          <code>log10(size)</code>, pulled up by the bulk at small sizes.
         </p>
         <div class="controls">
           <label for="lattice">Lattice</label>
@@ -45,10 +45,11 @@
             width="820"
             height="420"
             role="img"
-            aria-label="Avalanche counts per decade against size on log axes, with the binned counts, the fitted power law and the least-squares line"
+            aria-label="Avalanche counts per decade against size on log axes, with the binned counts, the fitted power law, the cutoff fit and the least-squares line"
           ></canvas>
           <figcaption id="fit-caption">
-            Binned counts, the maximum-likelihood power law and the least-squares line, on one sample.
+            Binned counts, the maximum-likelihood power law with and without a cutoff, and the
+            least-squares line, on one sample.
           </figcaption>
         </figure>
         <div class="table-scroll">
