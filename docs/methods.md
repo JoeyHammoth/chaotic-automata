@@ -823,8 +823,12 @@ the one that moves. The 2.47-2.65 is a percentile bootstrap of the slope over 40
 each lattice's counts: the tail above `xmin` is drawn with replacement, both cutoff parameters are
 refitted on every draw, and the scale grid is held at the bounds the observed sample chose. It is
 the sampling error of `D` at the stated threshold, not the error of choosing the threshold or the
-family, its coverage was not measured, and it is a slope through three points; what it does show
-is that the threshold's own movement, 2.58 to 2.65, sits inside it. The exponent does move as well (0.996 to 1.109) and is reported beside the
+family, and it is a slope through three points. Its coverage was measured on the family the fit
+assumes: twelve seeded draws of 3,000 avalanches per lattice at 64², 128² and 256², forty
+resamples, where eleven intervals held `D = 2` and the widths ran 0.43 to 0.77. At that ensemble
+size the band is a rough statement of sampling error rather than a 95% guarantee, and the
+product's tails are about six times larger. What it does show is that the threshold's own
+movement, 2.58 to 2.65, sits inside it. The exponent does move as well (0.996 to 1.109) and is reported beside the
 scale rather than instead of it. The 90th, 95th and 99th percentiles grow as `L^1.44`, `L^1.79`
 and `L^2.14`. Counts per decade fall as `s^(1 - alpha)`, so
 the ordinate is `density × s^(alpha - 1)`: scaling by `s^alpha` leaves a factor of `s` and the

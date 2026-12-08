@@ -739,6 +739,15 @@ def cutoff_scaling(
     resample of a finite lattice cannot speak to them. The scale grid is held at the bounds the
     observed sample chose, so every draw is fitted over the same window; a draw whose scale lands
     on either bound carries no scale and is dropped rather than counted as a measurement.
+
+    Coverage was measured on the family the fit assumes: twelve seeded draws of 3,000 avalanches
+    at each of 64², 128² and 256², with ``s_c = L**2 / 8`` and forty resamples. Eleven of the
+    twelve intervals held ``D = 2``; the widths ran 0.43 to 0.77, and the point estimates
+    themselves ranged 1.67 to 2.17. A band that wide around a slope through three scales is a
+    rough statement of sampling error at that ensemble size rather than a 95% guarantee, and the
+    product's tails are about six times larger, where the same estimator is narrower but was not
+    measured. The draws come from the fitted family, so misspecification -- a sandpile whose
+    cutoff is not exponential -- is outside the measurement entirely.
     """
     if len(samples) < 2:
         raise ValueError("at least two lattice sizes are needed")
