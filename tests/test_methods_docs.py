@@ -4,12 +4,19 @@ The methods page is prose, and its numbers were transcribed by hand. Each test r
 product and checks the section against it, so a rebuild that moves a figure moves the page with it
 or fails here. A section is checked where its product carries the number: M7 row by row from the
 heritage document, M1 from the atlas manifest and the tile pyramid on disk, M2 from the inspector
-panel. No kernel and no rebuild is needed.
+panel, M4 from the stress panel and the noise overlay, M5b from the verifier manifest and the
+committed ladder. No kernel and no rebuild is needed.
+
+M3 and M5a are not checked here because no product carries their numbers: M3 quotes engine tests,
+benchmarks and Golly fixtures, and M5a is a design section with no implementation. Their figures are
+pinned by the Rust and page tests that produce them, not by a committed document this module could
+read.
 """
 
 from __future__ import annotations
 
 import json
+from fractions import Fraction
 from pathlib import Path
 
 PRODUCT = Path("products/heritage/avalanches.json")
@@ -17,6 +24,10 @@ METHODS = Path("docs/methods.md")
 ATLAS = Path("products/atlas/manifest.json")
 TILES = Path("products/atlas/tiles")
 PANEL = Path("products/inspector/panel.json")
+STRESS = Path("products/stress/panel.json")
+NOISE = Path("products/noise/manifest.json")
+VERIFIER = Path("products/verifier/manifest.json")
+LADDER = Path("products/verifier/cryptid-ladder.json")
 
 #: The threshold rows quoted in the sentence beside the M7 table.
 QUOTED_THRESHOLDS = (4, 20)
@@ -48,6 +59,16 @@ def product(path: Path) -> dict:
 def quoted(text: str, value: str, what: str) -> None:
     """The section quotes the product's number, and names it when it does not."""
     assert value in text, f"{what}: the product says {value}, which the page does not quote"
+
+
+def spelled(values: list[str]) -> str:
+    """``a, b and c``: the page's list style, so a built list matches the sentence."""
+    return f"{', '.join(values[:-1])} and {values[-1]}" if len(values) > 1 else values[0]
+
+
+def small(value: float) -> str:
+    """``1.6e-5``: one significant figure, as the page writes a tail probability."""
+    return f"{value:.1e}".replace("e-0", "e-").replace("e+0", "e+")
 
 
 def test_the_m7_table_is_the_products_numbers() -> None:
@@ -198,3 +219,198 @@ def test_the_m2_panel_numbers_are_the_products() -> None:
         "rule 30 shows an empty pane and no particle list rather than an invented one",
         "M2's rule 30 sentence",
     )
+
+
+def test_the_m4_lifetime_table_is_the_products_medians() -> None:
+    panel = product(STRESS)
+    toom = panel["toom"]
+    rows = [
+        line
+        for line in section("## M4").splitlines()
+        if line.startswith("| ") and "/" in line.split("|")[1]
+    ]
+    nec = {(row["noise"], row["lattice"]): row for row in toom["nec"]}
+    symmetric = {(row["noise"], row["lattice"]): row for row in toom["symmetric"]}
+    noises = sorted({noise for noise, _ in nec})
+    assert len(rows) == len(noises), (
+        f"M4's lifetime table has {len(rows)} noise rows for {len(noises)} measured"
+    )
+    for noise, line in zip(noises, rows, strict=True):
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        label = cells[0].split("=")[0].strip()
+        assert Fraction(label) == Fraction(noise), f"M4's row for {noise} is labelled {label}"
+        expected = []
+        for table in (nec, symmetric):
+            for lattice in toom["lattices"]:
+                entry = table[(noise, lattice)]
+                mark = ">=" if entry["lower_bound"] else ""
+                expected.append(f"{mark}{entry['median']}")
+        assert cells[1:] == expected, f"M4's lifetime row at {noise} has drifted from the product"
+
+
+def test_the_m4_sentences_quote_the_product() -> None:
+    text = prose("## M4")
+    panel = product(STRESS)
+    toom = panel["toom"]
+    quoted(text, f"cap {toom['cap']:,}", "M4's cap")
+    quoted(text, f"seeds {spelled([str(seed) for seed in toom['seeds']])}", "M4's Toom seeds")
+
+    decay = panel["dk"]["decay"]
+    numerator, denominator = decay["bond_pc_grid"]
+    quoted(
+        text,
+        f"p = {numerator}/{denominator} = {decay['bond_pc_used']:.7f}",
+        "M4's bond threshold",
+    )
+    for row in decay["fits"]:
+        low, high = row["interval"]
+        quoted(
+            text,
+            f"| {row['lattice']} | {row['delta']:.3f} | {low:.3f} - {high:.3f} | "
+            f"{row['verdict']['state']} |",
+            f"M4's decay row at L = {row['lattice']}",
+        )
+    first, second = decay["lattices"]
+    quoted(
+        text,
+        f"{len(decay['seeds'])} seeds per lattice, `L = {first}` and {second}",
+        "M4's decay ensemble",
+    )
+
+    tower = panel["tower"]
+    quoted(
+        text,
+        f"leaf error rates {spelled([str(rate) for rate in tower['rates']])}, "
+        f"{tower['trials']} trials, seed {tower['seed']}",
+        "M4's tower ensemble",
+    )
+    curve = next(row for row in tower["curves"] if row["eps"] == 0.1)
+    quoted(
+        text,
+        f"{curve['analytic'][0]:.4f} against {curve['measured'][0]:.4f} at level 1, "
+        f"{small(curve['analytic'][2])} against {small(curve['measured'][2])} at level 3",
+        "M4's tower against its recursion",
+    )
+
+    noise = product(NOISE)
+    quoted(
+        text,
+        f"{noise['grid']} x {noise['grid']} samples over the {noise['chart']} x "
+        f"{noise['chart']} chart",
+        "M4's overlay resolution",
+    )
+    quoted(
+        text,
+        f"{noise['lattice']} x {noise['lattice']} torus for {noise['steps']} steps",
+        "M4's overlay lattice",
+    )
+    quoted(text, f"seed {noise['soup_seed']}", "M4's overlay soup seed")
+    quoted(text, f"seed {noise['noise_seed']}", "M4's overlay noise seed")
+    quoted(text, f"1/{noise['slider_unit']}", "M4's slider unit")
+    anchors = {anchor["eps"]: anchor for anchor in noise["anchors"]}
+    collapsed = (
+        f"At ε = 0 that is {round(anchors[0.0]['collapsed_fraction'] * 100)}% of rules, at "
+        f"{Fraction(0.125)} it is {round(anchors[0.125]['collapsed_fraction'] * 100)}%"
+    )
+    quoted(text, collapsed, "M4's collapsed share")
+
+
+def test_the_m5b_class_counts_are_the_products() -> None:
+    manifest = product(VERIFIER)
+    text = prose("## M5b")
+    runs = {run["states"]: run for run in manifest["runs"]}
+    assert sorted(runs) == [2, 3, 4], sorted(runs)
+    for states, run in runs.items():
+        classes = (run["halting"], run["certified"], run["heuristic"], run["undecided"])
+        assert sum(classes) == run["machines"], (
+            f"the {states}-state classes do not sum to its search"
+        )
+    four, three, two = runs[4], runs[3], runs[2]
+    quoted(
+        text,
+        f"{four['halting']:,} halt, {four['certified']:,} are certified, "
+        f"{four['heuristic']:,} are heuristic and {four['undecided']:,} are undecided",
+        "M5b's four-state classes",
+    )
+    quoted(
+        text,
+        f"At two: {two['halting']} / {two['certified']} / {two['heuristic']} / "
+        f"{two['undecided']}, at three: {three['halting']:,} / {three['certified']:,} / "
+        f"{three['heuristic']:,} / {three['undecided']:,}",
+        "M5b's two- and three-state classes",
+    )
+    quoted(
+        text,
+        f"{two['machines']} two-state, {three['machines']:,} three-state and "
+        f"{four['machines']:,} four-state machines",
+        "M5b's search sizes",
+    )
+    champion = manifest["champion"]
+    assert champion["steps"] == champion["quoted"], "the product's champion must be the quoted run"
+    quoted(text, f"{champion['steps']:,} steps", "M5b's champion")
+
+
+def test_the_m5b_cryptids_and_ladder_are_the_products() -> None:
+    manifest = product(VERIFIER)
+    ladder = product(LADDER)
+    text = prose("## M5b")
+    cryptids = manifest["cryptids"]
+    names = [cryptid["name"] for cryptid in cryptids]
+    spans = [cryptid["trace"]["samples"][-1]["span"] for cryptid in cryptids]
+    gains = [
+        max(cryptid["trace"]["samples"], key=lambda row: row["delta"])["delta"]
+        for cryptid in cryptids
+    ]
+    quoted(
+        text,
+        f"{spelled([f'{span:,}' for span in spans])} cells at the last sample",
+        "M5b's cryptid spans",
+    )
+    quoted(
+        text,
+        f"{spelled([f'+{gain:,}' for gain in gains])} cells",
+        "M5b's fastest decades",
+    )
+    for cryptid in cryptids:
+        samples = cryptid["trace"]["samples"]
+        assert max(samples, key=lambda row: row["delta"]) == samples[-1], (
+            f"{cryptid['name']}'s fastest decade is not its last, which the page states"
+        )
+
+    assert ladder["steps"] == 10**10 and manifest["cryptid_steps"] == 10**9, (
+        "the ladder and the product must keep their separate budgets"
+    )
+    quoted(text, "carried to 10^10", "M5b's ladder budget")
+    quoted(text, "stays at 10^9", "M5b's product budget")
+    machines = ladder["machines"]
+    assert [machine["name"] for machine in machines] == names, (
+        "the ladder's machines must be the product's, in the same order"
+    )
+    ten = [machine["samples"][-1] for machine in machines]
+    nine = [
+        next(row for row in machine["samples"] if row["steps"] == 10**9)
+        for machine in machines
+    ]
+    written = [
+        f"{row['span']:,} ({machine['name']})"
+        for row, machine in zip(ten, machines, strict=True)
+    ]
+    quoted(text, f"written span is {spelled(written)}", "M5b's 10^10 spans")
+    gains_10 = [f"{row['delta']:,}" for row in ten]
+    ratios = [
+        f"{row['delta'] / before['delta']:.1f}×"
+        for row, before in zip(ten, nine, strict=True)
+    ]
+    quoted(
+        text,
+        f"gains {spelled(gains_10)} cells — {spelled(ratios)}",
+        "M5b's 10^10 gains",
+    )
+    drift = [f"{row['drift']:,}" for row in ten]
+    quoted(text, f"drift at the top of {spelled(drift)}", "M5b's 10^10 drift")
+    for machine in machines:
+        sample = next(row for row in machine["samples"] if row["steps"] == 10**9)
+        recorded = next(c for c in cryptids if c["name"] == machine["name"])
+        assert sample == recorded["trace"]["samples"][-1], (
+            f"{machine['name']}'s ladder disagrees with the product at 10^9"
+        )
