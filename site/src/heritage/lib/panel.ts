@@ -190,12 +190,14 @@ export function likelihoodClaim(document: HeritageDocument): string {
   const plain = document.lattices.map((entry) => entry.fit.distance);
   const fitted = likelihood.fits.map((fit) => fit.distance);
   const interval = likelihood.interval;
+  const width = interval.high - interval.low;
   return (
     `A power law with an exponential cutoff, fitted by maximum likelihood at xmin = ` +
     `${likelihood.xmin}, puts the scale at ${scales.join(', ')} topplings, which is ` +
-    `L^${likelihood.dimension.toFixed(2)} (${interval.low.toFixed(2)}–` +
-    `${interval.high.toFixed(2)} over ${likelihood.resamples} resamples of each lattice's counts, ` +
-    'the sampling error of the three scales at that threshold rather than of the threshold itself). ' +
+    `L^${likelihood.dimension.toFixed(2)} (${interval.low.toFixed(2)}–${interval.high.toFixed(2)}, ` +
+    `a band ${width.toFixed(2)} wide over ${likelihood.resamples} resamples of each lattice's ` +
+    'counts, the sampling error of the three scales at that threshold rather than of the ' +
+    'threshold itself). ' +
     'Its KS distance is ' +
     `${Math.min(...fitted).toFixed(3)}–${Math.max(...fitted).toFixed(3)} against ` +
     `${Math.min(...plain).toFixed(3)}–${Math.max(...plain).toFixed(3)} for the same counts ` +

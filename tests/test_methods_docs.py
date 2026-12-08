@@ -101,7 +101,7 @@ def test_the_m7_table_is_the_products_numbers() -> None:
 
 
 def test_the_m7_sentences_quote_the_product() -> None:
-    text = section("## M7")
+    text = prose("## M7")
     product_ = product(PRODUCT)
     collapse = product_["collapse"]
     cutoff = collapse["cutoff"]
@@ -114,7 +114,8 @@ def test_the_m7_sentences_quote_the_product() -> None:
         "likelihood dimension": f"L^{likelihood['dimension']:.2f}",
         "the cutoff dimension's interval": (
             f"L^{likelihood['dimension']:.2f} "
-            f"({likelihood['interval']['low']:.2f}-{likelihood['interval']['high']:.2f}"
+            f"({likelihood['interval']['low']:.2f}-{likelihood['interval']['high']:.2f})`, "
+            f"a band {likelihood['interval']['high'] - likelihood['interval']['low']:.2f} wide"
         ),
         "the cutoff interval's resamples": f"{likelihood['resamples']} resamples",
     }
