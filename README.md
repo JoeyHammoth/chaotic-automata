@@ -10,11 +10,12 @@ computation lives in between.
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/JoeyHammoth/chaotic-automata)
 
 **[Open the atlas →](https://joeyhammoth.github.io/chaotic-automata/)** — no install, no account, no
-server. The same build serves five pages: the [Atlas](https://joeyhammoth.github.io/chaotic-automata/),
+server. The same build serves six pages: the [Atlas](https://joeyhammoth.github.io/chaotic-automata/),
 the [Inspector](https://joeyhammoth.github.io/chaotic-automata/inspector.html), the
 [Stress Lab](https://joeyhammoth.github.io/chaotic-automata/stress.html), the
-[Verifier](https://joeyhammoth.github.io/chaotic-automata/verifier.html) and the
-[HashLife zoom](https://joeyhammoth.github.io/chaotic-automata/hashlife.html).
+[Verifier](https://joeyhammoth.github.io/chaotic-automata/verifier.html), the
+[HashLife zoom](https://joeyhammoth.github.io/chaotic-automata/hashlife.html) and the
+[Heritage lab](https://joeyhammoth.github.io/chaotic-automata/heritage.html).
 
 <img src="docs/assets/demo.gif" alt="Zooming from the whole rule-space map into the Life label, then clicking that cell to run Life in the live panel" width="1216" loading="lazy">
 
