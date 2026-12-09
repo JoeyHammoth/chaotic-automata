@@ -8,10 +8,13 @@ panel, M4 from the stress panel and the noise overlay, M5b from the verifier man
 committed ladder. No kernel and no rebuild is needed.
 
 M3 is checked against docs/performance.md rather than a product: its HashLife figures are that
-page's tables, and the test parses them. What M3 measures only in its own section -- the
-edge-to-edge array's 2,307,268 nodes and 274 MB, and the 279 MB that preceded it -- stays
-unchecked, and the Golly fixtures are pinned by the Rust tests that read them. M5a is not checked
-because it is a design section with no implementation.
+page's tables, and the test parses them. The edge-to-edge array's 2,307,268 nodes and 274 MB,
+which M3 measures only in its own section, are pinned through the built module by
+site/src/hashlife/tests/array-cost.test.ts; the 279 MB that preceded the packing is not checked,
+because no build reproduces it. The Golly fixtures are pinned by the Rust tests that read them.
+M7's per-drop costs are ADR 0006's kernel table and M1's budget table is the sweep's profiles, so
+neither page can drift from the code it describes. M5a is not checked because it is a design
+section with no implementation.
 """
 
 from __future__ import annotations
@@ -20,6 +23,8 @@ import json
 import re
 from fractions import Fraction
 from pathlib import Path
+
+from computation_atlas import sweep
 
 PRODUCT = Path("products/heritage/avalanches.json")
 METHODS = Path("docs/methods.md")
@@ -31,6 +36,7 @@ NOISE = Path("products/noise/manifest.json")
 VERIFIER = Path("products/verifier/manifest.json")
 LADDER = Path("products/verifier/cryptid-ladder.json")
 PERFORMANCE = Path("docs/performance.md")
+ADR_SANDPILE = Path("docs/adr/0006-sandpile-engine.md")
 
 #: The threshold rows quoted in the sentence beside the M7 table.
 QUOTED_THRESHOLDS = (4, 20)
@@ -144,6 +150,30 @@ def test_the_m7_sentences_quote_the_product() -> None:
         assert number in text, f"the product's {what} is {number}, which M7 does not quote"
 
 
+def test_the_m7_drop_costs_are_the_adrs_table() -> None:
+    """M7 quotes ADR 0006's kernel probe, so the page and the ADR must still agree.
+
+    The per-drop cost is the ADR's own measurement, not a product's, so the committed table is the
+    only record of it. The protocol is checked beside the numbers: a change to the window, the
+    repeat count or the seed makes the page's parenthetical a stale description of the figures.
+    """
+    text = prose("## M7")
+    page = ADR_SANDPILE.read_text(encoding="utf-8")
+    rows = [
+        [cell.strip() for cell in line.strip().strip("|").split("|")]
+        for line in page.splitlines()
+        if re.match(r"^\| (?:64|128|256)² \|", line)
+    ]
+    sizes = [row[0] for row in rows]
+    assert sizes == ["64²", "128²", "256²"], f"ADR 0006's kernel table is {sizes}"
+    costs = [row[1].split()[0] for row in rows]
+    quoted(text, f"{' / '.join(costs)} µs per drop at {'/'.join(sizes)}", "M7's per-drop costs")
+    for protocol in ("five repeats", "2,000-drop window", "seed 13"):
+        assert protocol in page, f"ADR 0006 no longer records {protocol}"
+    quoted(text, "five repeats of a 2,000-drop window, seed 13", "M7's cost protocol")
+    quoted(text, "[the ADR](adr/0006-sandpile-engine.md)", "M7's link to the table")
+
+
 def test_the_m1_atlas_numbers_are_the_manifests() -> None:
     text = prose("## M1")
     manifest = product(ATLAS)
@@ -178,6 +208,36 @@ def test_the_m1_atlas_numbers_are_the_manifests() -> None:
     assert on_disk == tiles["count"], (
         f"the manifest counts {tiles['count']} tiles and the pyramid holds {on_disk}"
     )
+
+
+def test_the_m1_budget_table_is_the_sweep_profiles() -> None:
+    """The table the page says holds the budgets is the profiles the code runs.
+
+    ``atlas-full`` is deliberately absent: it is the sample's budgets over the whole chart, which
+    ``tests/test_sweep.py`` pins, so one row covers that budget set rather than two rows with
+    identical numbers.
+    """
+    rows = [
+        [cell.strip() for cell in line.strip().strip("|").split("|")]
+        for line in section("## M1").splitlines()
+        if line.startswith("| `")
+    ]
+    names = [row[0].strip("`") for row in rows]
+    assert names == ["golden", "sample", "atlas"], f"M1's budget table lists {names}"
+    assert set(names) == set(sweep.PROFILES) - {"atlas-full"}, (
+        "a sweep profile is missing from M1's budget table"
+    )
+    windows = {"landmarks": "four windows", "chart": "whole chart"}
+    for cells, name in zip(rows, names, strict=True):
+        profile = sweep.PROFILES[name]
+        expected = [
+            f"{profile.quadrant}×{profile.quadrant}, {windows[profile.layout]}",
+            str(profile.warm),
+            str(profile.max_steps),
+            str(profile.period_cap),
+            ", ".join(str(seed) for seed in profile.seeds),
+        ]
+        assert cells[1:] == expected, f"M1's {name} row has drifted from its profile"
 
 
 def test_the_m2_panel_numbers_are_the_products() -> None:
@@ -324,10 +384,10 @@ def test_the_m3_benchmarks_are_the_performance_pages() -> None:
 
     M3 has no product: its numbers come from a benchmark run and a Golly capture, so the only
     committed record is docs/performance.md. The checks parse that page's two HashLife tables
-    rather than search its prose, and compare the figures M3 repeats. What M3 measures only in
-    its own section -- the edge-to-edge array's 2,307,268 nodes and 274 MB, and the 279 MB it
-    replaced -- is not checked here, and neither are the Golly fixtures, which the Rust tests
-    pin.
+    rather than search its prose, and compare the figures M3 repeats. The edge-to-edge array's
+    2,307,268 nodes and 274 MB, measured only in M3's own section, are pinned through the built
+    module by the site's array-cost test; the 279 MB it replaced is not checked, because no build
+    reproduces it. The Golly fixtures are pinned by the Rust tests.
     """
     text = prose("## M3")
     page = PERFORMANCE.read_text(encoding="utf-8")
