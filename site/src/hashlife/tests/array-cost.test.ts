@@ -4,14 +4,13 @@ import { describe, expect, it } from 'vitest';
 
 import { parseRule } from '../../engine';
 import { ruleMask } from '../../engine/lib/rule';
-import { parseRle, population, type Pattern } from '../lib/rle';
+import { parseRle, population, spread, type Pattern } from '../lib/rle';
 
-// The methods page quotes the edge-to-edge array, not the 4096-spaced one the page ships: four
-// copies of the 2058-cell unit cell with no gap are 4116x4116, and 2058 is not a power of two, so
-// every copy sits at a different phase of the quadtree and no subtree is shared. It is measured
-// through the built module on a fresh instance, because wasm memory never shrinks and a shared
-// instance would report the peak of whatever pattern ran first. Run `npm run build:wasm` first;
-// the site's CI job does, so the pin runs there.
+// Both arrays are measured through the built module on a fresh instance per pattern, because wasm
+// memory never shrinks and a shared instance would report the peak of whatever pattern ran first.
+// The methods page quotes both costs: edge to edge no subtree is shared, and the 4096-spaced array
+// the page actually ships shares most of them. Run `npm run build:wasm` first; the site's CI job
+// does, so the pins run there.
 const WASM = new URL('../../../public/engine.wasm', import.meta.url);
 const FIXTURE = new URL('../../../public/fixtures/otcametapixel.rle', import.meta.url);
 
@@ -39,25 +38,48 @@ interface Exports {
   hl_cap(): number;
 }
 
-describe('the edge-to-edge metapixel array', () => {
+/** Load a pattern into a fresh instance and return that instance's exports. */
+async function load(pattern: Pattern): Promise<Exports> {
+  const { instance } = await WebAssembly.instantiate(readFileSync(WASM), {});
+  const engine = instance.exports as unknown as Exports;
+  const pointer = engine.hl_input(pattern.cells.length);
+  new Uint8Array(engine.memory.buffer, pointer, pattern.cells.length).set(pattern.cells);
+  expect(engine.hl_load(ruleMask(parseRule('B3/S23')), pattern.width, pattern.height)).toBe(1);
+  return engine;
+}
+
+function megabytes(engine: Exports): number {
+  return engine.memory.buffer.byteLength / 1024 ** 2;
+}
+
+describe('the metapixel array', () => {
   it.skipIf(!existsSync(WASM))(
-    'costs 2,307,268 nodes and about 274 MB of module memory',
+    'costs 2,307,268 nodes and about 274 MB edge to edge',
     async () => {
-      const metapixel = parseRle(readFileSync(FIXTURE, 'utf8'));
-      const array = edgeToEdge(metapixel, 2, 2);
+      const array = edgeToEdge(parseRle(readFileSync(FIXTURE, 'utf8')), 2, 2);
       expect([array.width, array.height]).toEqual([4116, 4116]);
       expect(population(array)).toBe(258_764);
-
-      const { instance } = await WebAssembly.instantiate(readFileSync(WASM), {});
-      const engine = instance.exports as unknown as Exports;
-      const pointer = engine.hl_input(array.cells.length);
-      new Uint8Array(engine.memory.buffer, pointer, array.cells.length).set(array.cells);
-      expect(engine.hl_load(ruleMask(parseRule('B3/S23')), array.width, array.height)).toBe(1);
+      const engine = await load(array);
       expect(engine.hl_cap()).toBe(4_194_304);
       expect(engine.hl_node_count()).toBe(2_307_268);
-      const memoryMB = engine.memory.buffer.byteLength / 1024 ** 2;
-      expect(memoryMB).toBeGreaterThan(272);
-      expect(memoryMB).toBeLessThan(276);
+      expect(megabytes(engine)).toBeGreaterThan(272);
+      expect(megabytes(engine)).toBeLessThan(276);
+    },
+  );
+
+  it.skipIf(!existsSync(WASM))(
+    'costs 987,560 nodes and about 102 MB at the spacing the page ships',
+    async () => {
+      // 102 MB is the grid loader's cost, which is how the same tree was measured before the
+      // macrocell reader; the reader's own ~69 MB is on the performance page and is not pinned
+      // here, because the two figures are not each other's remainder.
+      const array = spread(parseRle(readFileSync(FIXTURE, 'utf8')), 2, 2);
+      expect([array.width, array.height]).toEqual([6154, 6154]);
+      expect(population(array)).toBe(258_764);
+      const engine = await load(array);
+      expect(engine.hl_node_count()).toBe(987_560);
+      expect(megabytes(engine)).toBeGreaterThan(100);
+      expect(megabytes(engine)).toBeLessThan(104);
     },
   );
 });
