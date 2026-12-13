@@ -1,11 +1,14 @@
 """The figures the entry pages quote are the committed products': read from them, not trusted.
 
-README.md and docs/architecture.md are what a reader meets first. Each number a product can answer
-is checked here: the rule count, the map's shape, the undecided share and the budgets from
-products/atlas/manifest.json; the page count from the HTML the build serves; the full sweep's band
+README.md, docs/architecture.md and docs/limitations.md are what a reader meets first. Each number
+a product can answer is checked here: the rule count, the map's shape, the undecided share and the
+budgets from products/atlas/manifest.json; the sample's unique, repeated and undecided cells from
+products/sample/manifest.json; the page count from the HTML the build serves; the full sweep's band
 count from sharded.plan_shards. The architecture page's 149 minutes, its 100-130 s per band and its
-45 minutes of aggregation are a one-off measurement with no committed record -- no product stores a
-duration -- so they stay unchecked, and are named as such here rather than silently trusted.
+45 minutes of aggregation are a one-off measurement with no committed record: a sharded run now
+writes its bands, cores and wall clock to the manifest's ``run`` block, but the atlas manifest
+committed here predates that block, so they stay unchecked and are named as such rather than
+silently trusted.
 """
 
 from __future__ import annotations
@@ -19,6 +22,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 ATLAS = REPO_ROOT / "products" / "atlas" / "manifest.json"
 README = REPO_ROOT / "README.md"
 ARCHITECTURE = REPO_ROOT / "docs" / "architecture.md"
+LIMITATIONS = REPO_ROOT / "docs" / "limitations.md"
+SAMPLE = REPO_ROOT / "products" / "sample" / "manifest.json"
 SITE = REPO_ROOT / "site"
 
 
@@ -77,6 +82,49 @@ def test_the_readme_lists_every_page_the_build_ships() -> None:
         if entry == "index.html":
             continue
         quoted(page, entry, f"the README's link to {entry}")
+
+
+def test_the_limitations_sample_and_atlas_figures_are_the_manifests() -> None:
+    page = prose(LIMITATIONS)
+    sample = json.loads(SAMPLE.read_text(encoding="utf-8"))
+    atlas = manifest()
+
+    space = sample["space"]
+    quoted(
+        page,
+        f"{space['unique_rules']:,} unique rules",
+        "the limitations page's sample rule count",
+    )
+    quoted(
+        page,
+        f"{space['duplicate_cells']} cells of the {space['tile'][0]}×{space['tile'][1]} tile",
+        "the limitations page's repeated cells",
+    )
+    cells = space["tile"][0] * space["tile"][1]
+    quoted(
+        page,
+        f"{sample['class_counts']['undecided']:,} of {cells:,} cells",
+        "the limitations page's sample undecided count",
+    )
+
+    counts = atlas["classes"]["counts"]
+    width, height = atlas["space"]["tile"]
+    quoted(page, f"{width}×{height} with", "the limitations page's map shape")
+    share = counts["undecided"] / (width * height) * 100
+    quoted(
+        page,
+        f"{counts['undecided']:,} of the {width * height:,} rules ({share:.1f}%)",
+        "the limitations page's atlas undecided share",
+    )
+
+    budgets = atlas["budgets"]
+    quoted(
+        page,
+        f"{budgets['warm']} warm steps, {budgets['max_steps']} observed steps, "
+        f"a {budgets['period_cap']}-step period cap and six seeds per rule",
+        "the limitations page's atlas budgets",
+    )
+    assert len(atlas["seeds"]) == 6, atlas["seeds"]
 
 
 def test_the_architecture_atlas_full_claims_are_the_plan() -> None:

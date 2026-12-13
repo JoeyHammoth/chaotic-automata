@@ -79,6 +79,17 @@ class ShardedResult:
     skipped: int
     seconds: float
 
+    @property
+    def run_record(self) -> dict[str, object]:
+        """What the product manifest records about this run: its bands and its wall clock."""
+        return {
+            "bands": self.bands,
+            "ran": self.ran,
+            "skipped": self.skipped,
+            "cores": os.cpu_count() or 1,
+            "seconds": round(self.seconds, 1),
+        }
+
 
 def windows_for(profile: Profile) -> tuple[Window, ...]:
     """The profile's windows, in the same order :func:`sweep.run_sweep` would sweep them."""
@@ -376,7 +387,7 @@ def main(argv: list[str] | None = None) -> int:
         f"({sharded.ran} run, {sharded.skipped} already complete) in {sharded.seconds / 60:.1f} min"
     )
     if parsed.out:
-        manifest = build_products(sharded.result, parsed.out)
+        manifest = build_products(sharded.result, parsed.out, run=sharded.run_record)
         products = manifest.get("products") or manifest.get("layers") or []
         print(f"wrote {parsed.out} ({len(products)} products)")
     return 0

@@ -282,13 +282,19 @@ def _git_sha() -> str:
         return "unknown"
 
 
-def build_products(result: SweepResult, out_dir: str | Path) -> dict[str, object]:
-    """Write ``metrics.bin``, ``classes.bin``, ``rules.json`` and ``manifest.json``."""
+def build_products(
+    result: SweepResult, out_dir: str | Path, run: dict[str, object] | None = None
+) -> dict[str, object]:
+    """Write ``metrics.bin``, ``classes.bin``, ``rules.json`` and ``manifest.json``.
+
+    ``run``, when the caller measured one, is written as the manifest's ``run`` block: the shard
+    plan's band count and the wall clock, so a page that quotes either can be checked against it.
+    """
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     profile = result.profile
     if profile.layers:
-        return _build_layers(result, out)
+        return _build_layers(result, out, run)
     quadrant = profile.quadrant
     width = height = quadrant * 2
 
@@ -398,11 +404,15 @@ def build_products(result: SweepResult, out_dir: str | Path) -> dict[str, object
         ],
         "header_bytes": HEADER_BYTES,
     }
+    if run is not None:
+        manifest["run"] = run
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     return manifest
 
 
-def _build_layers(result: SweepResult, out: Path) -> dict[str, object]:
+def _build_layers(
+    result: SweepResult, out: Path, run: dict[str, object] | None = None
+) -> dict[str, object]:
     """The atlas shape: one fp16 file per colouring plus a u8 class/disagreement file."""
     profile = result.profile
     width = height = profile.quadrant
@@ -498,6 +508,8 @@ def _build_layers(result: SweepResult, out: Path) -> dict[str, object]:
     # one palette, one set of bytes, so the map cannot come from a different sweep.
     if supports_tiles(width):
         manifest.update(write_tiles(out, manifest))
+    if run is not None:
+        manifest["run"] = run
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     return manifest
 

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { parseRule } from '../../engine';
 import { ruleMask } from '../../engine/lib/rule';
+import { writeMacrocell } from '../lib/macrocell';
 import { parseRle, population, spread, type Pattern } from '../lib/rle';
 
 // Both arrays are measured through the built module on a fresh instance per pattern, because wasm
@@ -34,6 +35,7 @@ interface Exports {
   memory: WebAssembly.Memory;
   hl_input(len: number): number;
   hl_load(mask: number, width: number, height: number): number;
+  hl_load_macrocell(mask: number, len: number): number;
   hl_node_count(): number;
   hl_cap(): number;
 }
@@ -45,6 +47,17 @@ async function load(pattern: Pattern): Promise<Exports> {
   const pointer = engine.hl_input(pattern.cells.length);
   new Uint8Array(engine.memory.buffer, pointer, pattern.cells.length).set(pattern.cells);
   expect(engine.hl_load(ruleMask(parseRule('B3/S23')), pattern.width, pattern.height)).toBe(1);
+  return engine;
+}
+
+/** Load a macrocell into a fresh instance the way the page does, and return its exports. */
+async function loadMacrocell(text: string): Promise<Exports> {
+  const { instance } = await WebAssembly.instantiate(readFileSync(WASM), {});
+  const engine = instance.exports as unknown as Exports;
+  const bytes = new TextEncoder().encode(text);
+  const pointer = engine.hl_input(bytes.length);
+  new Uint8Array(engine.memory.buffer, pointer, bytes.length).set(bytes);
+  expect(engine.hl_load_macrocell(ruleMask(parseRule('B3/S23')), bytes.length)).toBe(1);
   return engine;
 }
 
@@ -71,8 +84,8 @@ describe('the metapixel array', () => {
     'costs 987,560 nodes and about 102 MB at the spacing the page ships',
     async () => {
       // 102 MB is the grid loader's cost, which is how the same tree was measured before the
-      // macrocell reader; the reader's own ~69 MB is on the performance page and is not pinned
-      // here, because the two figures are not each other's remainder.
+      // macrocell reader; the reader's own ~69 MB is pinned in the next case, because the two
+      // figures are not each other's remainder.
       const array = spread(parseRle(readFileSync(FIXTURE, 'utf8')), 2, 2);
       expect([array.width, array.height]).toEqual([6154, 6154]);
       expect(population(array)).toBe(258_764);
@@ -81,5 +94,20 @@ describe('the metapixel array', () => {
       expect(megabytes(engine)).toBeGreaterThan(100);
       expect(megabytes(engine)).toBeLessThan(104);
     },
+  );
+
+  it.skipIf(!existsSync(WASM))(
+    'costs 987,560 nodes and about 69 MB read as a macrocell',
+    async () => {
+      // What the page loads: the reader parses the file inside the module, so the 38 MB byte grid
+      // the grid path needs is never built. Same tree, one fresh instance, so the peak is its own.
+      const array = spread(parseRle(readFileSync(FIXTURE, 'utf8')), 2, 2);
+      expect([array.width, array.height]).toEqual([6154, 6154]);
+      const engine = await loadMacrocell(writeMacrocell(array, 0));
+      expect(engine.hl_node_count()).toBe(987_560);
+      expect(megabytes(engine)).toBeGreaterThan(67);
+      expect(megabytes(engine)).toBeLessThan(71);
+    },
+    30_000,
   );
 });
