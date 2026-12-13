@@ -70,7 +70,10 @@ holds whole rules and aggregation walks the bands in plan order.
 
 Measured on 16 cores, `atlas-full` (262,144 rules, six seeds) took **149 minutes**: 64 bands at
 100–130 s each, then about 45 minutes aggregating, where the per-rule percentile bootstrap dominates.
-Its budgets are the sample's, so the map and the sample measure the same quantity.
+Its budgets are the sample's, so the map and the sample measure the same quantity. A sharded run
+writes its band count, core count and wall clock into the product manifest's `run` block; the
+manifest committed here predates that block, so the figures above rest on this one-off measurement
+rather than on a stored product.
 
 The fingerprint covers the plan, not the engine binary: after changing engine code, pass `--restart`
 rather than trusting bands measured by the old build.

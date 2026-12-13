@@ -201,6 +201,40 @@ def test_restart_discards_finished_bands(binary: str, tmp_path: Path) -> None:
     assert (restarted.ran, restarted.skipped) == (4, 0)
 
 
+def test_the_manifest_records_the_sharded_runs_bands_and_wall_clock(
+    binary: str, tmp_path: Path
+) -> None:
+    """The architecture page quotes a band count and a duration; both come from this block."""
+    profile = _small_profile()
+    measured = sharded.run_sharded(
+        profile, binary, tmp_path / "work", shard_rows=4, progress=_quiet
+    )
+    out = tmp_path / "out"
+    sweep.build_products(measured.result, out, run=measured.run_record)
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["run"]["bands"] == measured.bands == 4
+    assert manifest["run"]["ran"] == 4
+    assert manifest["run"]["cores"] >= 1
+    assert manifest["run"]["seconds"] >= 0.0
+
+    # The atlas shape is the one whose manifest carries the figure, so the block belongs there too.
+    layered = replace(profile, layout="chart", layers=("activity",))
+    layered_run = sharded.run_sharded(
+        layered, binary, tmp_path / "layers", shard_rows=4, progress=_quiet
+    )
+    sweep.build_products(layered_run.result, tmp_path / "layers-out", run=layered_run.run_record)
+    layered_manifest = json.loads(
+        (tmp_path / "layers-out" / "manifest.json").read_text(encoding="utf-8")
+    )
+    assert layered_manifest["kind"] == "layers"
+    assert layered_manifest["run"]["bands"] == layered_run.bands == 1
+
+    # An unsharded run has no band count or wall clock to report, and must not invent one.
+    plain = tmp_path / "plain"
+    sweep.build_products(measured.result, plain)
+    assert "run" not in json.loads((plain / "manifest.json").read_text(encoding="utf-8"))
+
+
 def test_undecided_rules_are_labelled_and_counted() -> None:
     manifest, _, _, _ = _product_or_skip()
     counts = manifest["class_counts"]
