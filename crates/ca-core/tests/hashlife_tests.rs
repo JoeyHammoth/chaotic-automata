@@ -458,6 +458,44 @@ fn golly_golden_generations_are_reproduced_cell_for_cell() {
     }
 }
 
+/// The benchmark's committed output is what this engine reports.
+///
+/// `crates/ca-core/examples/hashlife_bench.rs` prints its table to stdout, and the recorded run is
+/// committed beside Golly's fixtures so the figures `docs/performance.md` quotes are the engine's
+/// rather than a transcription's. The wall clock belongs to the run and is not asserted; the
+/// generations, node counts and populations are what a run reproduces.
+#[test]
+fn the_committed_bench_record_is_what_the_engine_reports() {
+    let record = include_str!("golden/hashlife_bench.txt");
+    let rows: Vec<Vec<&str>> = record
+        .lines()
+        .filter(|line| line.starts_with("| ") && !line.starts_with("| case"))
+        .map(|line| line.trim_matches('|').split('|').map(str::trim).collect())
+        .collect();
+    assert_eq!(rows.len(), 4, "the record holds four cases");
+    assert_eq!(rows[0][0], "glider, 3x3");
+
+    let (width, height, cells) = cells_from_rows(&[".#.", "..#", "###"]);
+    let mut glider = HashLife::from_cells(Rule::life(), width, height, &cells, 5_000_000)
+        .expect("the glider fits");
+    glider.step(1 << 20).expect("2^20 generations");
+    assert_eq!(glider.node_count(), 784);
+    assert_eq!(glider.population(), 5);
+
+    for (row, side) in rows[1..].iter().zip([64usize, 128, 256]) {
+        let generations: u64 = row[1].parse().expect("a generation count");
+        let nodes: usize = row[4].parse().expect("a node count");
+        let population: u64 = row[6].parse().expect("a population");
+        let cells = ca_core::seed::soup(side, side, 12_345, 30);
+        let mut life = HashLife::from_cells(Rule::life(), side, side, &cells, 5_000_000)
+            .expect("the soup fits");
+        life.step(generations).expect("the soup steps");
+        assert_eq!(life.generation(), generations, "{}", row[0]);
+        assert_eq!(life.node_count(), nodes, "{}", row[0]);
+        assert_eq!(life.population(), population, "{}", row[0]);
+    }
+}
+
 /// A compressed step is only sound while the pattern has room to grow inside the centre half.
 ///
 /// The R-pentomino is three cells wide, so on a level-3 root the old test — the pattern merely being

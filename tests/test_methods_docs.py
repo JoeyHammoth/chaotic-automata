@@ -36,6 +36,10 @@ NOISE = Path("products/noise/manifest.json")
 VERIFIER = Path("products/verifier/manifest.json")
 LADDER = Path("products/verifier/cryptid-ladder.json")
 PERFORMANCE = Path("docs/performance.md")
+BENCH_RECORD = Path("crates/ca-core/tests/golden/hashlife_bench.txt")
+E2E_ATLAS = Path("site/e2e/atlas.spec.ts")
+E2E_HASHLIFE = Path("site/e2e/hashlife.spec.ts")
+A11Y_GATE = Path("site/scripts/check-a11y.mjs")
 ADR_SANDPILE = Path("docs/adr/0006-sandpile-engine.md")
 
 #: The threshold rows quoted in the sentence beside the M7 table.
@@ -63,6 +67,23 @@ def prose(heading: str) -> str:
 
 def product(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def page_between(page: str, start: str, end: str) -> str:
+    """One block of a page, from a marker up to the next marker after it."""
+    begin = page.index(start)
+    return page[begin : page.index(end, begin)]
+
+
+def markdown_rows(block: str) -> dict[str, list[str]]:
+    """A Markdown table's rows, keyed by their first cell; headers stay as rows."""
+    rows: dict[str, list[str]] = {}
+    for line in block.splitlines():
+        if not line.startswith("| "):
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        rows[cells[0]] = cells
+    return rows
 
 
 def quoted(text: str, value: str, what: str) -> None:
@@ -451,6 +472,128 @@ def test_the_m3_benchmarks_are_the_performance_pages() -> None:
     assert "12th Gen Intel Core i7-12650H" in page, "the machine the table was taken on"
     quoted(text, "the machine it was taken on, are in `docs/performance.md`", "M3's link")
     quoted(text, "measured in `docs/performance.md`", "M3's reader-cost link")
+
+
+def test_the_performance_budget_table_is_the_ci_gates() -> None:
+    """Every budget the page records is a bound the committed suite asserts.
+
+    The suite runs a local server on a shared runner, so it cannot reproduce the deployed numbers:
+    it gates the ones it can -- a first paint, a transfer, a frame interval and the accessibility
+    score -- and the page states where its bound is deliberately looser than the budget (34 ms,
+    two frames, against 16.7). The readiness row is not a budget, and no test turns it into one.
+    """
+    page = PERFORMANCE.read_text(encoding="utf-8")
+    rows = markdown_rows(page_between(page, "| Budget (design doc", "\n\n"))
+    spec = E2E_ATLAS.read_text(encoding="utf-8")
+    gate = A11Y_GATE.read_text(encoding="utf-8")
+
+    assert rows["Largest contentful paint"][1] == "≤ 2.5 s"
+    assert "toBeLessThan(2500)" in spec, "the e2e suite no longer gates the LCP budget"
+    assert rows["First-load transfer, compressed"][1] == "≤ 2 MB"
+    assert "toBeLessThan(2 * 1024 * 1024)" in spec, "the e2e suite no longer gates the transfer"
+    assert rows["Pan frame time, 95th percentile"][1] == "≤ 16.7 ms"
+    assert "toBeLessThan(34)" in spec, "the e2e suite no longer gates the frame budget"
+    prose = " ".join(page.split())
+    assert "34 ms" in prose and "two frames at 60 Hz" in prose, (
+        "the page must name the looser frame gate the suite asserts"
+    )
+    assert rows["Lighthouse accessibility"][1] == "≥ 95"
+    assert "const THRESHOLD = 0.95" in gate, "the a11y job no longer gates the 95 score"
+    assert rows["Map painted, no tiles pending"][1] == "not budgeted"
+
+
+def test_the_in_browser_loads_are_their_runs_and_the_e2e_journeys() -> None:
+    """The browser table's medians are the medians of the runs printed beside them.
+
+    These seconds belong to one machine, so no assertion can re-derive them. What a test can check
+    is that each median is the middle of its own three runs, that the sharing claim is the numbers'
+    (a fifth off 1.87 s to 1.48 s), and that `hashlife.spec.ts` walks the same three journeys with a
+    timeout wide enough for the recorded second and a half.
+    """
+    page = PERFORMANCE.read_text(encoding="utf-8")
+    rows = markdown_rows(page_between(page, "| Path | Runs | Median", "\n\n"))
+    rows.pop("Path", None)
+    assert list(rows) == [
+        "Worker, one per load",
+        "Worker, shared by every load",
+        "Page's own thread",
+    ], list(rows)
+
+    medians: dict[str, float] = {}
+    for label, cells in rows.items():
+        runs = [float(value) for value in re.findall(r"\d+\.\d+", cells[1])]
+        median = float(cells[2].replace("*", "").split()[0])
+        assert len(runs) == 3, f"{label} lists {len(runs)} runs"
+        assert median == sorted(runs)[1], f"{label}'s median is not its middle run"
+        medians[label] = median
+
+    fresh = medians["Worker, one per load"]
+    shared = medians["Worker, shared by every load"]
+    assert shared < fresh and medians["Page's own thread"] < fresh
+    drop = 1 - shared / fresh
+    assert 0.15 <= drop <= 0.30, f"sharing the worker takes {drop:.0%} off the load"
+    prose = " ".join(page.split())
+    assert "takes a fifth off the load" in prose
+    assert f"{fresh:.2f} s to {shared:.2f} s" in prose, "the page no longer quotes the shared run"
+
+    spec = E2E_HASHLIFE.read_text(encoding="utf-8")
+    for journey in (
+        "a breeder and a metapixel array load from their published pattern files",
+        "a browser that cannot start the worker still draws the array on its own thread",
+        "a second load of the array reuses the macrocell it already fetched",
+    ):
+        assert journey in spec, f"the e2e suite no longer walks {journey!r}"
+    assert spec.count("timeout: 40_000") >= 3, "the array loads lost their wide timeout"
+    assert fresh * 1000 < 40_000, "the recorded load would not fit the suite's timeout"
+    assert "toBeLessThan(1000)" in spec, "the responsiveness check during a load moved"
+    assert "inside a second" in prose
+
+
+def test_the_hashlife_table_is_the_bench_record() -> None:
+    """Every row of the HashLife table is the committed bench output, row for row.
+
+    The wall clock is one run's and cannot be re-derived; this comparison is the page's
+    transcription check, and `tests/hashlife_tests.rs` re-runs the record's cases so the
+    generations, node counts and populations are the engine's rather than a table's.
+    """
+    page = PERFORMANCE.read_text(encoding="utf-8")
+    record = BENCH_RECORD.read_text(encoding="utf-8")
+    assert "rule B3/S23" in record and "node cap 5000000" in record
+    recorded = markdown_rows(record)
+    recorded.pop("case", None)
+    assert set(recorded) == {
+        "glider, 3x3",
+        "soup 64x64, seed 12345, 30%",
+        "soup 128x128, seed 12345, 30%",
+        "soup 256x256, seed 12345, 30%",
+    }, set(recorded)
+
+    rows = markdown_rows(page_between(page, "| Case | Generations", "\n\n"))
+    rows.pop("Case", None)
+    pairs = {
+        "Glider, 3×3": "glider, 3x3",
+        "Soup 64×64": "soup 64x64, seed 12345, 30%",
+        "Soup 128×128": "soup 128x128, seed 12345, 30%",
+        "Soup 256×256": "soup 256x256, seed 12345, 30%",
+    }
+    assert set(rows) == set(pairs), set(rows)
+    for label, key in pairs.items():
+        row, source = rows[label], recorded[key]
+        assert row[1] == f"{int(source[1]):,}", f"{label}'s generations"
+        assert row[2] == source[2], f"{label}'s wall time"
+        micros = (
+            f"{float(source[3]):.3f}"
+            if key.startswith("glider")
+            else f"{float(source[3]):,.0f}"
+        )
+        assert row[3] == micros, f"{label}'s µs per generation"
+        assert row[4] == f"{int(source[4]):,}", f"{label}'s nodes"
+        assert row[5] == f"{int(source[6]):,}", f"{label}'s population"
+
+    prose = " ".join(page.split())
+    assert "crates/ca-core/tests/golden/hashlife_bench.txt" in prose
+    assert f"{rows['Soup 64×64'][3]} µs per generation" in prose
+    assert "2026-12-14" in prose
 
 
 def test_the_m5b_class_counts_are_the_products() -> None:

@@ -85,24 +85,30 @@ spread thinly across many audits. The earlier runs are recorded on #53 and the l
   Lighthouse's mobile viewport, and validates markup; the map's colours and its
   `role="application"` interaction remain untested with assistive technology.
 
-The committed e2e suite (`site/e2e/atlas.spec.ts`) asserts the LCP and frame budgets against a
-local server in CI, and the `a11y` job does the same for accessibility, so a regression that fails
-any scored audit fails the build before it reaches this page. This document is the record of the deployed artefact, which CI
-cannot observe.
+## What CI gates
+
+`site/e2e/atlas.spec.ts` runs against a local server on every push and pull request, and fails a
+first paint over 2,500 ms, a first load transferring more than 2 MB, and a pan whose
+95th-percentile frame interval reaches 34 ms. The frame gate is two frames at 60 Hz rather than the
+16.7 ms budget, because CI's browser is shared and rasterises in software; the 7.2 ms above is the
+deployed record, not the gate. The `a11y` job gates accessibility at 95 the same way, failing any
+scored audit below 1. What none of them can see is the deployed artefact, which is what this page
+records.
 
 ## HashLife (M3)
 
-`crates/ca-core/examples/hashlife_bench.rs`, run on 2026-11-24 with
+`crates/ca-core/examples/hashlife_bench.rs`, run on 2026-12-14 with
 `cargo run --release -p ca-core --example hashlife_bench`. Rule `B3/S23`, node cap 5,000,000 (never
 reached). Soups come from the committed `ca_core::seed::soup` at seed 12345 and 30% density, so a
-run reproduces them exactly.
+run reproduces them exactly. That run's output is committed at
+`crates/ca-core/tests/golden/hashlife_bench.txt`, and this table is read from it.
 
 | Case | Generations | Wall time | µs/generation | Nodes | Population |
 |---|---|---|---|---|---|
-| Glider, 3×3 | 1,048,576 | 1.1 ms | 0.001 | 784 | 5 |
-| Soup 64×64 | 64 | 38.9 ms | 608 | 36,367 | 537 |
-| Soup 128×128 | 16 | 556 ms | 34,771 | 469,529 | 3,222 |
-| Soup 256×256 | 4 | 1,315 ms | 328,827 | 745,144 | 17,177 |
+| Glider, 3×3 | 1,048,576 | 0.8 ms | 0.001 | 784 | 5 |
+| Soup 64×64 | 64 | 29.9 ms | 467 | 36,367 | 537 |
+| Soup 128×128 | 16 | 532.4 ms | 33,278 | 468,707 | 3,222 |
+| Soup 256×256 | 4 | 632.3 ms | 158,069 | 743,566 | 17,177 |
 
 The glider is the case the algorithm exists for: one compressed step covering `2^20` generations,
 a millisecond, because every subtree in it repeats and is therefore shared.
@@ -112,17 +118,20 @@ step returns the centre half of its root, so it is only usable when the whole pa
 that half; `step` walks the step size down until it does, and a 128-wide chaotic soup fits nothing
 above a single generation. The engine therefore falls back to the sparse sweep — `O(cells)` per
 generation, with a hash set per neighbourhood — which is near-naive, as the methods page predicts.
-Only the 64×64 soup stays on the compressed path, and it does so at 608 µs per generation against
+Only the 64×64 soup stays on the compressed path, and it does so at 467 µs per generation against
 the glider's 0.001.
 
 Node counts are the arena's size at the end of the run, not a peak. The sparse fallback rebuilds
 the tree from the live cells each generation and leaves the superseded nodes in the arena until
 `collect_garbage` runs, so the 256×256 row holds four generations of trees. That is what the cap and
 the collection are for: the cap reports instead of silently exceeding, and a caller running a soup
-for a long time is expected to collect between batches.
+for a long time is expected to collect between batches. The counts and populations are what the
+engine reports, and `tests/hashlife_tests.rs` re-runs the record's cases so they cannot drift from
+it. The wall clock belongs to one run and moves between runs — the 256×256 row has read 0.36 s and
+1.3 s on this machine — so it is a record, not a budget.
 
 Conditions: 12th Gen Intel Core i7-12650H (16 logical cores, one used), 16 GB, Windows 11
-(10.0.26200), rustc 1.100.0, release profile (`opt-level = 3`). Wall clock, including the root
+(10.0.26300), rustc 1.100.0, release profile (`opt-level = 3`). Wall clock, including the root
 rebuilds. These numbers are not comparable with the atlas numbers above, which were taken in a
 browser under a throttled mobile profile.
 
@@ -177,6 +186,12 @@ and the page's second pattern should not have to pay for that.
 A 36-cell gun, from a cold page to its status line, is 966 ms through a worker against 1,046 ms on
 the page's thread (three runs each, medians): the same second, and most of it the module's compile
 rather than anything about the pattern.
+
+The committed `hashlife.spec.ts` walks the same three journeys — the default worker, a refused
+worker that falls back to the page's own thread, and a second load that reuses the file it already
+fetched — and gives the array's load a 40 s timeout, far above the second and a half recorded here.
+It checks that a round trip during a working load answers inside a second, not that its seconds
+match this machine's: CI's browser is shared, and its timings are not a measurement.
 
 A second load of the same pattern is cheaper than the first, because the page keeps the file it
 already has: at 1.6 Mbps and 150 ms of latency the array loads in 4,064 ms the first time and
