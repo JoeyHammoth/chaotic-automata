@@ -78,16 +78,22 @@ class ShardedResult:
     ran: int
     skipped: int
     seconds: float
+    band_seconds: tuple[float, ...] = ()
 
     @property
     def run_record(self) -> dict[str, object]:
-        """What the product manifest records about this run: its bands and its wall clock."""
+        """What the product manifest records about this run: its bands and their wall clocks.
+
+        ``band_seconds`` covers the bands this invocation ran, in plan order. A resumed run has no
+        measurement for the bands it skipped, so they are absent rather than repeated.
+        """
         return {
             "bands": self.bands,
             "ran": self.ran,
             "skipped": self.skipped,
             "cores": os.cpu_count() or 1,
             "seconds": round(self.seconds, 1),
+            "band_seconds": [round(value, 1) for value in self.band_seconds],
         }
 
 
@@ -313,6 +319,7 @@ def run_sharded(
     ran = 0
     skipped = 0
     measured = 0.0
+    band_seconds: list[float] = []
     for index, band in enumerate(bands):
         rows = band.cells * len(profile.seeds)
         if is_complete(work, index, plan, rows):
@@ -324,6 +331,7 @@ def run_sharded(
         elapsed = time.monotonic() - began
         ran += 1
         measured += elapsed
+        band_seconds.append(elapsed)
         remaining = (len(bands) - index - 1) * (measured / ran)
         progress(
             f"[{index + 1}/{len(bands)}] {band.rect()} {rows} rows in {elapsed:.1f}s, "
@@ -357,6 +365,7 @@ def run_sharded(
         ran=ran,
         skipped=skipped,
         seconds=time.monotonic() - started,
+        band_seconds=tuple(band_seconds),
     )
 
 

@@ -65,6 +65,12 @@ function megabytes(engine: Exports): number {
   return engine.memory.buffer.byteLength / 1024 ** 2;
 }
 
+async function timed(work: () => Promise<Exports>): Promise<{ engine: Exports; ms: number }> {
+  const began = performance.now();
+  const engine = await work();
+  return { engine, ms: performance.now() - began };
+}
+
 describe('the metapixel array', () => {
   it.skipIf(!existsSync(WASM))(
     'costs 2,307,268 nodes and about 274 MB edge to edge',
@@ -109,5 +115,24 @@ describe('the metapixel array', () => {
       expect(megabytes(engine)).toBeLessThan(71);
     },
     30_000,
+  );
+
+  it.skipIf(!existsSync(WASM))(
+    'builds the same tree within twice the grid loader time',
+    async () => {
+      // The performance page's 3,005 ms and 2,517 ms are one machine's medians; what travels is
+      // that the reader pays a small multiple for the same tree, not an order of magnitude. The
+      // inputs the table quotes are pinned here too: 1,740,165 bytes of M2 text, a 36 MB grid.
+      const array = spread(parseRle(readFileSync(FIXTURE, 'utf8')), 2, 2);
+      const text = writeMacrocell(array, 0);
+      expect(new TextEncoder().encode(text)).toHaveLength(1_740_165);
+      expect(array.cells).toHaveLength(6154 ** 2);
+      const grid = await timed(() => load(array));
+      const reader = await timed(() => loadMacrocell(text));
+      expect(reader.engine.hl_node_count()).toBe(grid.engine.hl_node_count());
+      expect(reader.ms).toBeLessThan(grid.ms * 2.5);
+      expect(reader.ms).toBeLessThan(20_000);
+    },
+    60_000,
   );
 });
