@@ -139,7 +139,11 @@ test('clicking the map runs that rule and updates the URL', async ({ page }) => 
   await page.goto('/?x=0&y=0&z=4');
   await settle(page);
 
-  const box = await page.locator('#atlas').boundingBox();
+  const map = page.locator('#atlas');
+  // The map can start below a short viewport; a raw mouse click does not scroll, so resolve the box
+  // after bringing the canvas fully into view.
+  await map.scrollIntoViewIfNeeded();
+  const box = await map.boundingBox();
   if (!box) throw new Error('the map has no box');
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 

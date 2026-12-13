@@ -1,8 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-preset="aurora" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b0d10" />
+    <script>
+      try {
+        const stored = localStorage.getItem('atlas-theme');
+        if (stored === 'light' || stored === 'dark') document.documentElement.dataset.theme = stored;
+      } catch {}
+    </script>
     <title>Computation Atlas — Stress Lab</title>
     <meta
       name="description"
@@ -11,7 +18,24 @@
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <main>
+    <a class="skip-link" href="#content">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href="./">Computation Atlas</a>
+      <nav class="site-nav" aria-label="Instruments">
+        <a href="./">Atlas</a>
+        <a href="inspector.html">Inspector</a>
+        <a href="stress.html">Stress Lab</a>
+        <a href="verifier.html">Verifier</a>
+        <a href="hashlife.html">HashLife</a>
+        <a href="heritage.html">Heritage</a>
+      </nav>
+      <div class="site-actions">
+        <a href="https://github.com/JoeyHammoth/chaotic-automata">GitHub</a>
+        <button id="theme-toggle" type="button" aria-label="Switch to light theme">Light</button>
+      </div>
+    </header>
+
+    <main id="content">
       <header>
         <h1>Stress Lab</h1>
         <p class="lede">
@@ -170,11 +194,18 @@
       </section>
 
       <p class="status" id="status" aria-live="polite">loading the panel…</p>
-      <p class="status">
-        <a href="/">Back to the atlas</a> · <a href="/inspector.html">Inspector</a>
-      </p>
     </main>
 
+    <footer class="site-footer">
+      <p>
+        <a href="https://github.com/JoeyHammoth/chaotic-automata">Source</a> ·
+        <a href="https://github.com/JoeyHammoth/chaotic-automata/blob/main/docs/methods.md">Methods</a> ·
+        <a href="https://github.com/JoeyHammoth/chaotic-automata/blob/main/docs/limitations.md">Limitations</a> ·
+        <a href="https://github.com/JoeyHammoth/chaotic-automata/wiki">Wiki</a> · MIT
+      </p>
+    </footer>
+
+    <script type="module" src="/src/ui.ts"></script>
     <script type="module" src="/src/stress/main.ts"></script>
   </body>
 </html>
