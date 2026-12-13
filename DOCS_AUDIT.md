@@ -80,7 +80,8 @@ Recorded in `site/site.config.ts`, applied by `site/src/style.css`.
 - Badges use GitHub-native workflow images and shields.io. If shields.io is unavailable the badge
   image fails but its link and text remain; no information lives only in a badge.
 
-## TODO(verify)
+## Known limitation
 
-- The wiki-sync workflow falls back to `GITHUB_TOKEN`. Whether that token can push to the separate
-  wiki repository is not verified here; add a `WIKI_TOKEN` PAT if the first run is refused.
+- The wiki-sync workflow needs a `WIKI_TOKEN` secret with write access to this repository: the
+  workflow token cannot push to the separate wiki repository. Without the secret the job skips with
+  a warning instead of failing. The reviewed pages were published manually at merge time.
