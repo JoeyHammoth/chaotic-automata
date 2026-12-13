@@ -1076,14 +1076,16 @@ pre.certificate {
 
 /* ---------- Motion ---------- */
 
+/*
+ * Transform only. A fade would leave off-screen text partially transparent while Lighthouse
+ * samples it, which reads as a contrast failure even though the settled colours pass.
+ */
 @keyframes reveal-up {
   from {
-    opacity: 0;
     transform: translateY(12px);
   }
 
   to {
-    opacity: 1;
     transform: none;
   }
 }
