@@ -1,0 +1,38 @@
+name: Sync wiki
+
+# The wiki is its own repository, so it cannot be reviewed in a pull request. The source lives in
+# docs/wiki/ and is reviewed with the code; this workflow publishes that folder after a merge.
+
+on:
+  push:
+    branches: [main]
+    paths: ['docs/wiki/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wiki-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Publish docs/wiki to the wiki repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Push the reviewed pages
+        env:
+          # A wiki is a separate Git repository. If the workflow token cannot push to it, add a
+          # fine-grained PAT with write access to this repository as WIKI_TOKEN.
+          TOKEN: ${{ secrets.WIKI_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git clone "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" /tmp/wiki
+          rsync -a --delete --exclude '.git' docs/wiki/ /tmp/wiki/
+          cd /tmp/wiki
+          git config user.name "docs-bot"
+          git config user.email "docs-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || (git commit -m "docs: sync wiki from main" && git push)

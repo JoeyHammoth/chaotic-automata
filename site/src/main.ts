@@ -202,17 +202,22 @@ async function start(view: View): Promise<void> {
     // The camera works in canvas pixels, the labels are laid out in CSS pixels; on a high-density
     // display those differ, and a label placed with the camera's own units lands in the wrong place.
     const density = mapCanvas.width / mapCanvas.clientWidth;
-    labelsBox.replaceChildren(
-      ...manifest.space.landmarks.map((landmark) => {
-        const item = document.createElement('li');
-        item.textContent = `${landmark.name} · ${landmark.rule}`;
-        const sx = ((landmark.birth_index - camera.x) * camera.zoom) / density;
-        const sy = ((landmark.survival_index - camera.y) * camera.zoom) / density;
-        item.style.transform = `translate(${sx}px, ${sy}px)`;
-        item.hidden = sx < -40 || sy < -20 || sx > mapCanvas.clientWidth || sy > mapCanvas.clientHeight;
-        return item;
-      }),
-    );
+    const items = manifest.space.landmarks.map((landmark) => {
+      const item = document.createElement('li');
+      item.textContent = `${landmark.name} · ${landmark.rule}`;
+      const sx = ((landmark.birth_index - camera.x) * camera.zoom) / density;
+      const sy = ((landmark.survival_index - camera.y) * camera.zoom) / density;
+      return { item, sx, sy };
+    });
+    labelsBox.replaceChildren(...items.map(({ item }) => item));
+    // A landmark near the right edge would otherwise paint past the map and widen the document on a
+    // phone. Measure once it is in the DOM, then keep the whole label inside the frame.
+    for (const { item, sx, sy } of items) {
+      const x = Math.max(0, Math.min(sx, mapCanvas.clientWidth - item.offsetWidth));
+      item.style.transform = `translate(${x}px, ${sy}px)`;
+      item.hidden =
+        sy < -20 || sy > mapCanvas.clientHeight || mapCanvas.clientWidth <= 0;
+    }
   }
 
   function draw(): void {

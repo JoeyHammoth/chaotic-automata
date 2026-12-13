@@ -27,6 +27,14 @@ Rules: import a module through its entry point (`engine`, `render`, `state`), ne
 Expose several small entry points rather than one barrel. Tests live in `tests/` and cross the same
 seam a caller does.
 
+## Theme
+
+`site.config.ts` is the theme manifest: character, preset, hues, fonts, motifs and Stage concept.
+`src/style.css` carries the tokens and the `aurora` preset, with dark (default) and light themes;
+`src/ui.ts` owns the light/dark switch and the current-page marker. Both fonts are self-hosted
+through Fontsource. The atlas canvas keeps its own measured palette in either page theme, so a
+figure does not change colour with the reader's preference.
+
 ## Commands
 
 ```bash

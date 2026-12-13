@@ -1,8 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-preset="aurora" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b0d10" />
+    <script>
+      try {
+        const stored = localStorage.getItem('atlas-theme');
+        if (stored === 'light' || stored === 'dark') document.documentElement.dataset.theme = stored;
+      } catch {}
+    </script>
     <title>Computation Atlas — the map of simple programs</title>
     <meta
       name="description"
@@ -11,26 +18,51 @@
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <main>
-      <header>
+    <a class="skip-link" href="#content">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href="./">Computation Atlas</a>
+      <nav class="site-nav" aria-label="Instruments">
+        <a href="./">Atlas</a>
+        <a href="inspector.html">Inspector</a>
+        <a href="stress.html">Stress Lab</a>
+        <a href="verifier.html">Verifier</a>
+        <a href="hashlife.html">HashLife</a>
+        <a href="heritage.html">Heritage</a>
+      </nav>
+      <div class="site-actions">
+        <a href="https://github.com/JoeyHammoth/chaotic-automata">GitHub</a>
+        <button id="theme-toggle" type="button" aria-label="Switch to light theme">Light</button>
+      </div>
+    </header>
+
+    <main id="content">
+      <header class="hero">
         <h1>Computation Atlas</h1>
         <p class="lede">
           262,144 Life-like rules. x is the birth mask, y the survival mask, both in Gray order, so
           neighbours differ by one condition.
         </p>
         <p class="lede">
-          <a href="/inspector.html">Open the Inspector →</a> — one rule's domains, particles and
+          <a href="inspector.html">Open the Inspector →</a> — one rule's domains, particles and
           local causal states, with every figure carrying the seed that produced it.
         </p>
         <p class="lede">
-          <a href="/stress.html">Open the Stress Lab →</a> — Toom's rule against noise and the
+          <a href="stress.html">Open the Stress Lab →</a> — Toom's rule against noise and the
           Domany–Kinzel phase diagram, with a directed-percolation fit and its misses shown.
+        </p>
+        <p class="hero-actions">
+          <a class="button-link" href="#atlas-map">Explore the map</a>
+          <a
+            class="button-link secondary"
+            href="https://github.com/JoeyHammoth/chaotic-automata/blob/main/docs/methods.md"
+            >Read the methods</a
+          >
         </p>
       </header>
 
       <p id="error" class="error" role="alert" hidden></p>
 
-      <section class="atlas" aria-label="Rule space map">
+      <section class="atlas" id="atlas-map" aria-label="Rule space map">
         <div class="controls">
           <label for="layer">Colour by</label>
           <select id="layer" name="layer">
@@ -99,11 +131,21 @@
         </p>
       </details>
       <p class="status">
-        <a href="/heritage.html">Heritage</a> — the original sandpile lab's biased least-squares
+        <a href="heritage.html">Heritage</a> — the original sandpile lab's biased least-squares
         fit beside a maximum-likelihood fit on the same counts.
       </p>
     </main>
 
+    <footer class="site-footer">
+      <p>
+        <a href="https://github.com/JoeyHammoth/chaotic-automata">Source</a> ·
+        <a href="https://github.com/JoeyHammoth/chaotic-automata/blob/main/docs/methods.md">Methods</a> ·
+        <a href="https://github.com/JoeyHammoth/chaotic-automata/blob/main/docs/limitations.md">Limitations</a> ·
+        <a href="https://github.com/JoeyHammoth/chaotic-automata/wiki">Wiki</a> · MIT
+      </p>
+    </footer>
+
+    <script type="module" src="/src/ui.ts"></script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
