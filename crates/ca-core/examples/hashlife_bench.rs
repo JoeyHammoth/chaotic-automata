@@ -5,7 +5,9 @@
 //! This is a measurement, not a test: the numbers it prints are recorded in `docs/performance.md`
 //! with the machine they came from. The seeds, densities and node cap are printed so a run can be
 //! reproduced exactly, and the soup generator is the committed [`ca_core::seed`] one rather than
-//! whatever `rand` resolves to today.
+//! whatever `rand` resolves to today. The recorded run's output is committed at
+//! `tests/golden/hashlife_bench.txt`, and `tests/hashlife_tests.rs` re-runs its cases so the
+//! generations, node counts and populations cannot drift from the engine.
 
 use std::time::Instant;
 

@@ -1,0 +1,8 @@
+HashLife, rule B3/S23, node cap 5000000
+
+| case | generations | wall time | us/generation | nodes | cap hits | population |
+|---|---|---|---|---|---|---|
+| glider, 3x3 | 1048576 | 0.8 ms | 0.001 | 784 | 0 | 5 |
+| soup 64x64, seed 12345, 30% | 64 | 29.9 ms | 467.144 | 36367 | 0 | 537 |
+| soup 128x128, seed 12345, 30% | 16 | 532.4 ms | 33278.031 | 468707 | 0 | 3222 |
+| soup 256x256, seed 12345, 30% | 4 | 632.3 ms | 158068.825 | 743566 | 0 | 17177 |

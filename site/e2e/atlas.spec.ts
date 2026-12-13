@@ -250,6 +250,18 @@ test('first paint is inside the 2.5 s LCP budget', async ({ page }) => {
   expect(lcp).toBeLessThan(2500);
 });
 
+test('the first load transfers inside the 2 MB budget', async ({ page }) => {
+  await page.goto('/');
+  await settle(page);
+  const bytes = await page.evaluate(() =>
+    performance
+      .getEntriesByType('resource')
+      .reduce((total, entry) => total + (entry as PerformanceResourceTiming).encodedBodySize, 0),
+  );
+  console.log(`transfer: ${(bytes / 1024 ** 2).toFixed(2)} MB of resources (budget 2 MB)`);
+  expect(bytes).toBeLessThan(2 * 1024 * 1024);
+});
+
 test('the render path stays inside a 60 fps frame budget', async ({ page }) => {
   await page.goto('/?z=2');
   await settle(page);
