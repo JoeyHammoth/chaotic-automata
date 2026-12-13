@@ -186,6 +186,7 @@ def test_resume_re_runs_only_the_damaged_bands(binary: str, tmp_path: Path) -> N
 
     resumed = sharded.run_sharded(profile, binary, work, shard_rows=2, progress=_quiet)
     assert (resumed.ran, resumed.skipped) == (2, 6)
+    assert len(resumed.band_seconds) == 2, "a resume has no clock for the bands it skipped"
     assert _written(resumed.result, tmp_path / "resumed") == expected
 
 
@@ -216,6 +217,9 @@ def test_the_manifest_records_the_sharded_runs_bands_and_wall_clock(
     assert manifest["run"]["ran"] == 4
     assert manifest["run"]["cores"] >= 1
     assert manifest["run"]["seconds"] >= 0.0
+    band_seconds = manifest["run"]["band_seconds"]
+    assert len(band_seconds) == manifest["run"]["ran"] == 4
+    assert min(band_seconds) >= 0.0
 
     # The atlas shape is the one whose manifest carries the figure, so the block belongs there too.
     layered = replace(profile, layout="chart", layers=("activity",))
@@ -228,6 +232,7 @@ def test_the_manifest_records_the_sharded_runs_bands_and_wall_clock(
     )
     assert layered_manifest["kind"] == "layers"
     assert layered_manifest["run"]["bands"] == layered_run.bands == 1
+    assert len(layered_manifest["run"]["band_seconds"]) == 1
 
     # An unsharded run has no band count or wall clock to report, and must not invent one.
     plain = tmp_path / "plain"

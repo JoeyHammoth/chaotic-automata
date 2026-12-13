@@ -387,7 +387,10 @@ def test_the_m3_benchmarks_are_the_performance_pages() -> None:
     rather than search its prose, and compare the figures M3 repeats. The edge-to-edge array's
     2,307,268 nodes and 274 MB, measured only in M3's own section, are pinned through the built
     module by the site's array-cost test; the 279 MB it replaced is not checked, because no build
-    reproduces it. The Golly fixtures are pinned by the Rust tests.
+    reproduces it. The Golly fixtures are pinned by the Rust tests. The load table's wall times are
+    one machine's medians, so they are held to the page's own prose -- the reader is the slower
+    row, by about the fifth it claims -- rather than to a re-run; the site suite bounds the same
+    ratio on the built module, where it can be measured.
     """
     text = prose("## M3")
     page = PERFORMANCE.read_text(encoding="utf-8")
@@ -426,6 +429,19 @@ def test_the_m3_benchmarks_are_the_performance_pages() -> None:
     fixtures = int(size.group(1).replace(",", ""))
     quoted(text, f"{fixtures / 1e6:.1f} MB as an M2 file", "M3's macrocell size")
     quoted(text, f"{6154**2 / 1e6:.0f} MB as a byte grid", "M3's grid size")
+
+    wall = {
+        name: float(table[name][2].split()[0].replace(",", ""))
+        for name in ("Macrocell", "Grid")
+    }
+    assert wall["Macrocell"] > wall["Grid"], wall
+    overhead = wall["Macrocell"] / wall["Grid"] - 1
+    assert 0.1 <= overhead <= 0.3, f"the reader is {overhead:.0%} slower than the grid loader"
+    assert "by about a fifth" in page, "the reader-cost sentence moved"
+    assert table["Macrocell"][1] == "1,699 KB of M2 text", table["Macrocell"]
+    assert table["Grid"][1] == "36 MB of cells", table["Grid"]
+    assert fixtures // 1024 == 1699, f"{fixtures} bytes is {fixtures / 1024:.1f} KB"
+    assert 6154**2 // 1024**2 == 36, f"{6154**2} bytes is {6154**2 / 1024**2:.1f} MB"
 
     memory = re.search(r"\*\*(\d+) MB\*\* for the macrocell path against \*\*(\d+) MB\*\*", page)
     assert memory, "the performance page must state both module-memory figures"

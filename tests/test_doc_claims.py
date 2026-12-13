@@ -17,6 +17,7 @@ import json
 from pathlib import Path
 
 from computation_atlas import sharded, sweep
+from computation_atlas.product import read_product
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 ATLAS = REPO_ROOT / "products" / "atlas" / "manifest.json"
@@ -82,6 +83,22 @@ def test_the_readme_lists_every_page_the_build_ships() -> None:
         if entry == "index.html":
             continue
         quoted(page, entry, f"the README's link to {entry}")
+
+
+def test_the_limitations_landmark_figures_are_the_sample_product() -> None:
+    page = prose(LIMITATIONS)
+    sample = json.loads(SAMPLE.read_text(encoding="utf-8"))
+    meta, values = read_product(SAMPLE.parent / "metrics.bin")
+    channels = {name: index for index, name in enumerate(sample["channels"])}
+    activity: list[str] = []
+    died: list[str] = []
+    for landmark in sample["space"]["landmarks"]:
+        cell = sample["space"]["landmark_cells"][landmark["name"]]
+        row = values[cell["y"] * meta.width + cell["x"]]
+        activity.append(f"{row[channels['activity:mean']]:.2f}")
+        died.append(f"{row[channels['damage_died_rate:mean']]:.2f}")
+    quoted(page, "/".join(activity), "the limitations page's landmark activities")
+    quoted(page, "/".join(died), "the limitations page's damage-death rates")
 
 
 def test_the_limitations_sample_and_atlas_figures_are_the_manifests() -> None:
