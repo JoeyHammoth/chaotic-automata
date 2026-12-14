@@ -24,11 +24,15 @@ jobs:
       - uses: actions/checkout@v7
       - name: Push the reviewed pages
         env:
-          # A wiki is a separate Git repository. If the workflow token cannot push to it, add a
+          # A wiki is a separate Git repository, and the workflow token cannot push to it. Add a
           # fine-grained PAT with write access to this repository as WIKI_TOKEN.
-          TOKEN: ${{ secrets.WIKI_TOKEN || secrets.GITHUB_TOKEN }}
+          TOKEN: ${{ secrets.WIKI_TOKEN }}
         run: |
           set -euo pipefail
+          if [ -z "${TOKEN}" ]; then
+            echo "::warning title=Wiki sync skipped::WIKI_TOKEN is not set; add a PAT with write access to this repository to publish docs/wiki automatically."
+            exit 0
+          fi
           git clone "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" /tmp/wiki
           rsync -a --delete --exclude '.git' docs/wiki/ /tmp/wiki/
           cd /tmp/wiki
