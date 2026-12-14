@@ -36,12 +36,14 @@ for a learned `B3/S23` circuit, and the `S(2..4) = 6, 21, 107` validation values
 
 ## Unverified claims (flagged, not disproved)
 
-- **Antihydra machine string.** Quoted in §3.6 with no source; must be checked against the bbchallenge
-  wiki before use.
+- **Antihydra machine string.** Closed: the quoted string matches the bbchallenge Cryptids page and
+  arXiv:2509.12337, checked 2026-12-14.
 - **Rule 110 ether periods.** Closed: the ether is `00010011011111`, 14 cells by 7 steps, and
   `tests/test_rule110.py` asserts both against Cook, *Complex Systems* **15** (2004), §3.1. The
-  glider periods in his Figure 5 are still not reproduced, and nothing may quote them as measured.
-- **OTCA metapixel dimensions (2058×2058).** Widely reported; confirm on LifeWiki at import time.
+  glider periods in his Figure 5 are now reproduced for A–F in `tests/test_rule110.py`; G and H are
+  not claimed.
+- **OTCA metapixel dimensions (2058×2058).** Closed: LifeWiki gives a 2058×2058 bounding box,
+  2048×2048 cell, 64,691 cells and period 35,328 (Brice Due, 2006); checked 2026-12-14.
 - **"No known domain decomposition" for Rule 30.** Stated as a recent-literature claim without a
   citation. Needs a source or softer wording.
 - **Lenia growth-function constants.** The formula is standard; the specific `(μ, σ)` chart window and

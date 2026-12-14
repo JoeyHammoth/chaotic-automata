@@ -358,8 +358,8 @@ each distinct subpattern is computed once.
 **Validation.** Differential against the naive stepper on random soups and standard patterns; golden
 generations from Golly captured as fixtures (Golly is GPL-2.0-or-later and is used only as a
 black-box oracle); property tests for canonicalisation, population conservation and glider
-translation. The OTCA metapixel is a 2058×2058 pattern emulating one cell — confirm the current
-dimensions on LifeWiki when importing it.
+translation. The OTCA metapixel is a 2058×2058 pattern emulating one cell — a 2048×2048 cell with 64,691 live
+cells and period 35,328, built by Brice Due in 2006; LifeWiki was checked on 2026-12-14.
 
 **Memory.** Arena allocation with generation-based GC, a hard node cap, and a visible memory gauge.
 Chaotic soups are the honest benchmark: HashLife degrades to near-naive speed there.
