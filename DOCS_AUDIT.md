@@ -58,6 +58,8 @@ Recorded in `site/site.config.ts`, applied by `site/src/style.css`.
   `tests/test_doc_claims.py` against the committed manifests.
 - Badges point at an existing workflow, an existing licence, `docs/methods.md` and `pyproject.toml`.
 - Banner text contrast passes WCAG AA in both schemes; the generator fails the build if it does not.
+- Heritage scores 100 on Lighthouse 13.6.0 accessibility in both the default dark theme and light
+  theme (25 scored audits, 2026-12-14).
 - Wiki facts (live status, six pages, budgets) were checked against the README, manifests and
   `docs/performance.md` before rewriting.
 

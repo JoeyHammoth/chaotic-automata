@@ -47,8 +47,8 @@ resynchronisation. All of these are displayed, not buried.
 speed only, never output.
 
 **Knowledge.** Open problems are shown as open: rule 30's missing decomposition, the BB(5) cryptids
-that reduce to open mathematics. Published constants are quoted and sourced; unverified ones are
-marked as placeholders in `docs/methods.md`.
+that reduce to open mathematics. Published constants are quoted and sourced. The Antihydra machine string and the OTCA metapixel
+dimensions were checked on 2026-12-14, and `docs/methods.md` names the source beside each.
 
 **Performance.** The load and frame numbers are headless Chrome on software rasterisation, not a GPU
 laptop. LCP describes the header text, because a canvas is not an LCP candidate; the map's own

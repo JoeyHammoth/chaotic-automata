@@ -73,10 +73,11 @@ deliverable, not an apology.
   re-verify the Coq proof.
 - **No new theorems.** The contribution is faithful, well-instrumented reimplementation plus a
   comparison result about metric disagreement.
-- **Some cited constants are still placeholders.** The OTCA metapixel dimensions and the Antihydra
-  machine string are flagged in `docs/methods.md` until verified against the primary source. Rule
-  110's ether periods are no longer among them — they are checked against Cook (2004) in
-  `tests/test_rule110.py` — but its glider periods still are.
+- **Cited constants are checked.** The Antihydra string `1RB1RA_0LC1LE_1LD1LC_1LA0LB_1LF1RE_---0RA`
+  matches the bbchallenge Cryptids page and arXiv:2509.12337, and the OTCA metapixel is a 2058×2058
+  bounding box with 64,691 cells on LifeWiki (Brice Due, 2006); both were checked on 2026-12-14.
+  Rule 110's ether (14 cells by 7 steps) and glider periods A–F are reproduced in
+  `tests/test_rule110.py`; G and H are not claimed.
 
 - **Rule 18's domain is regional, and the product says so.** `(0Σ)*` is an invariant set of
   configurations, recovered as `(0Σ)*` and `(Σ0)*` regions separated by walls, not as one phase holding

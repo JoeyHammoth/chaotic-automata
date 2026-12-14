@@ -1,43 +1,50 @@
 # Architecture
 
-**Status: sketch.** The design document's architecture sections (4–7) are written; this file is the
-short working summary, subordinate to that document and to the ADRs in `docs/adr/`. Anything here that is still undecided is listed at the bottom rather than assumed.
+**Status: current.** This page describes the system that is built and published, not the design
+document's sketch. It stays subordinate to the design document and to the ADRs in `docs/adr/`;
+where they disagree, the code and the ADRs win and this page is corrected.
 
 ## Shape
 
 ```text
-                  offline, on a workstation / CI            static, in the browser
+                 offline, on a workstation / CI             static, in the browser
 ┌────────────────────────────────────────────┐   ┌────────────────────────────────────┐
-│ pipeline/ (Python)                         │   │ site/ (TypeScript)                 │
+│ pipeline/ (Python)                         │   │ site/ (TypeScript, Vite)           │
 │  rules, metrics, sweeps, bootstrap CIs     │   │  atlas · inspector · hashlife ·    │
-│  embedding job (GPU, optional)             │   │  stress lab · tour · export        │
-│  emits data products + golden files        │   │  tiers: WebGPU → WASM → CPU        │
+│  verifier, stress, noise, sandpile, tiles  │   │  stress · verifier · heritage      │
+│  emits products/ + the golden files        │   │  tiers: WASM → TypeScript/CPU      │
 └───────────────────┬────────────────────────┘   └───────────────┬────────────────────┘
                     │  data products (binary, versioned)          │
-                    └──────────────► data/ ◄─────────────────────┘
+                    └──────────────► products/ ◄─────────────────┘
                                      ▲
-                     engines: crates/ (Rust → WASM), shared by site and pipeline
+                  engines: crates/ (Rust → WASM), shared by the pipeline and the site
 ```
 
 Three layers, one truth:
 
-1. **Engines.** Discrete simulation lives in Rust crates compiled to `wasm32`, with a pure-CPU
-   TypeScript fallback for environments without WASM. Continuous rules (Lenia-lite) run on WebGPU with
-   a CPU fallback. Every engine has an independent reference (ADR 0002).
-2. **Pipeline.** Python owns the offline sweep, the metrics, the uncertainty estimates and the
-   embedding job. It writes immutable data products and the golden files that pin them.
+1. **Engines.** Discrete simulation lives in Rust crates compiled to `wasm32`
+   (`ca-core`, `ca-sweep`, `ca-wasm`, `ca-diff`, `ca-cryptid`, `ca-sandpile`), with a
+   TypeScript reference in `site/src/engine` for environments where the module does not load.
+   Every engine has an independent reference (ADR 0002); the site displays which tier ran.
+2. **Pipeline.** `src/computation_atlas/` owns the offline sweep, the metrics, the uncertainty
+   estimates, the verifier, the noise and sandpile products, and the tile renderer. It writes
+   immutable data products in `products/` and the golden files that pin them.
 3. **Site.** TypeScript owns interaction, rendering and export. It never computes a published
    classification at runtime; it reads the products and simulates only for live views.
 
 ## Data flow
 
 ```text
-rule space ──► pipeline sweep ──► metrics.bin (fp16, 512×512×metrics)
-                    │            classes.bin (labels + agreement score)
-                    │            embed2d.bin, embed_vec.bin
-                    └─► tile pyramid (pre-rendered colourings)
+rule space ──► sweep ──► products/atlas/{activity,compression,damage_rate,spatial_entropy,classes}.bin
+                    │       products/atlas/tiles/{layer}/{z}/{x}/{y}.*
+                    ├─► products/sample/ (64×64 quadrant sample + rules)
+                    ├─► products/inspector/panel.json (rules 18, 30, 36)
+                    ├─► products/noise/ (survival anchors)
+                    ├─► products/stress/panel.json
+                    ├─► products/verifier/ (manifest + cryptid ladder)
+                    └─► products/heritage/avalanches.json
                                         │
-                         site loads tiles + products, renders atlas
+                         site loads products and tiles, renders the instrument
                                         │
                     click ──► engine runs the rule live (ms), shareable URL
 ```
@@ -48,13 +55,21 @@ hash, not a screenshot.
 
 ## Data products
 
-| Artefact | Contents | Approx. size |
+Each folder under `products/` is a committed product with its own manifest where one is needed.
+Sizes are the committed files.
+
+| Folder | Contents | Size |
 |---|---|---|
-| `lifelike_metrics.bin` | 512×512×~16 metrics, fp16 | ~8 MB |
-| `lifelike_classes.bin` | per-pixel class labels + agreement score | <1 MB |
-| `lifelike_embed2d.bin` | 2D UMAP coordinates, fp16 | ~1 MB |
-| `lifelike_embed_vec.bin` | compact embedding vectors | 8–33 MB |
-| `tiles/{z}/{x}/{y}.webp` | pre-rendered colouring pyramid | tens of MB |
+| `products/atlas` | 512×512 chart: four metric layers and `classes.bin`, plus six pre-rendered tile pyramids (including `disagreement`) | ~2.8 MB of binaries, 1.2 MB of tiles |
+| `products/sample` | 64×64 sample in four landmark quadrants: `rules.json`, `metrics.bin`, `classes.bin` | <1 MB |
+| `products/inspector` | `panel.json`: domains, particles and interactions for rules 18, 30 and 36 | <1 MB |
+| `products/noise` | `survival-*.bin`: survival curves at four noise anchors, with hashes | 4 × 16 KB |
+| `products/stress` | `panel.json`: Toom and Domany–Kinzel runs | <1 MB |
+| `products/verifier` | `manifest.json`: exhaustive counts, champion, cryptids; `cryptid-ladder.json`: the 10^10 mirror | <1 MB |
+| `products/heritage` | `avalanches.json`: sandpile statistics and the biased fit beside the MLE | <1 MB |
+
+The atlas ships one colouring per metric as a separate pyramid; the page switches pyramids rather
+than recolouring client-side, because the whole set costs 1.2 MB and fits the transfer budget.
 
 Thumbnails of rollouts are not shipped; they are simulated on demand.
 
@@ -83,18 +98,25 @@ rather than trusting bands measured by the old build.
 
 | Tier | Provides | Fallback behaviour |
 |---|---|---|
-| WebGPU | Lenia-lite, large-grid stepping, metric overlays | falls back to WASM |
-| WASM | all discrete rules, HashLife, deciders | falls back to TS/CPU |
+| WASM | all discrete rules, HashLife, deciders, sandpile | falls back to the TypeScript/CPU reference |
 | CPU | correctness floor, reduced rates | still exact, slower |
 
-A tier may change performance only. Deterministic rules must produce identical output on every tier;
-this is what the differential tests assert.
+There is no WebGPU tier in the built site. A tier may change performance only. Deterministic rules
+must produce identical output on every tier; this is what the differential tests assert.
+
+## Site routes
+
+`site/index.html` (atlas), `inspector.html`, `hashlife.html`, `stress.html`, `verifier.html`,
+`heritage.html`. They share `site/src/style.css`, a navigation, a skip link and a footer. The build is
+Vite plus hand-written TypeScript, not a framework: the pages are canvas instruments whose state is
+the URL, and the framework buys little (recorded in `DOCS_AUDIT.md`).
 
 ## Deployment
 
-GitHub Pages, built and published by CI from `main`. No server, no runtime secrets, no analytics
-(ADR 0001). Preview builds for PRs if the Pages setup permits it; otherwise a CI check that builds
-the site and runs the smoke tests.
+GitHub Pages, built and published by `.github/workflows/pages.yml` from `main` only. No server, no
+runtime secrets, no analytics (ADR 0001). A pull request gets a CI build and the smoke/e2e checks, not
+a preview deployment: Pages has no native PR previews, and none is configured. The first-load
+measurements are recorded in `docs/performance.md`.
 
 ## Module boundaries
 
@@ -103,8 +125,9 @@ Each instrument is a module with a small interface and a large implementation:
 - `atlas`: given screen coordinates and zoom, resolve to a rule; given a rule, return its metrics.
 - `inspector`: given a 1D rule and a seed, return domains, particles and their interactions.
 - `hashlife`: given a pattern and a generation count, return the pattern at that generation.
-- `stress lab`: given a rule and a noise rate, return survival statistics with error bars.
+- `stress`: given a rule and a noise rate, return survival statistics with error bars.
 - `verifier`: given a machine, return an outcome class plus an optional certificate.
+- `heritage`: given a sandpile size and seed, return avalanche statistics and the fitted exponent.
 
 The instruments do not read each other's internals; they compose through rule identity and the URL.
 
@@ -114,8 +137,8 @@ These are issues, not assumptions:
 
 - ~~Which engine stack wins on measured startup and stepping cost~~ — decided: Rust→WASM
   bit-packed, with a TypeScript `u8` reference floor (ADR 0004).
-- Whether the atlas ships a single colouring per load or streams additional metric layers.
-- How embeddings are shipped without exceeding the page-weight budget (quantisation vs subsample).
-- Whether PR previews are possible on Pages under the current repository settings.
-- Site framework choice: hand-rolled TypeScript + Vite, or a framework. Not yet decided; the atlas is
-  canvas-first, so the framework buys little.
+- ~~Single colouring or streamed layers~~ — decided: one pre-rendered pyramid per metric.
+- ~~Site framework~~ — decided: Vite plus hand-written TypeScript, not a framework.
+- ~~PR previews~~ — not available on Pages and not configured; PRs are checked by CI.
+- How embeddings ship, if at all: the metric table lists them, no embedding product exists, and the
+  cost on a CPU-only machine is untested. Tracked as issue #213.
