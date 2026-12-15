@@ -777,6 +777,23 @@ What is not claimed: the checker is a second implementation, not a proof, and it
 certificate replays". BB(5) is quoted from the paper, not re-proved here; the four-state sweep is
 this project's own, and its undecided residue is reported as it stands.
 
+## M6 · Compiler
+
+**Phase 1: cyclic-tag interpreter and reference trace.** `src/computation_atlas/cts.py`
+defines a cyclic tag system as a cyclic tuple of binary productions and a binary dataword.
+Each step reads the first bit of the dataword and deletes it; a read of `1` appends the
+production under the cursor, a read of `0` appends nothing, and the cursor advances every step
+and wraps at the end of the list. The dataclass permits an empty production; the two-line text
+form parsed by `parse_program` does not express one. `run` stops when the dataword becomes
+empty and records `stop_reason = "halted"`. A run that reaches its step cap with a non-empty
+word records `stop_reason = "cap"`, so it is undecided and never reported as halting. Each
+`TagStep` records the step, the word before, the read bit, the production index, the appended
+string and the word after, which makes the trace the reference a decoder must match.
+`tests/test_cts.py` checks the step semantics, refusals, halt and cap cases, and compares a
+battery of small programs with an independent loop. Cook's construction (Cook, 2004) embeds a
+CTS in Rule 110 through gliders on the ether; phases 2 (annotated Rule 110 viewer) and 3
+(encoder checked by decoding) remain open in #223, so no decoder claim is made yet.
+
 ## M7 · Heritage
 
 The original sandpile lab's least-squares fit on raw counts is biased by the tail floor at count 1

@@ -37,7 +37,8 @@ live queue.
 - **Embeddings (#213):** run the full job on a GPU and ship the result; no CPU subsample. Tracked as
   #222.
 - **M6 Compiler (#214):** build the decoder against the cyclic-tag reference trace; the cut to phases
-  1–2 was not taken. Tracked as #223.
+  1–2 was not taken. Phase 1, the cyclic-tag interpreter and reference trace, is built; phases 2–3
+  (annotated Rule 110 viewer and encoder checked by decoding) remain open in #223.
 - **Inspector rule 110 (#215):** add rule 110 with its particle catalogue and domain display.
   Tracked as #224.
 

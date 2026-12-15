@@ -46,6 +46,11 @@ step), tests the A–F glider periods by repeat on a 16-cell window, links same-
 tracks, and records end-to-start meetings between different glider types. It names no collision
 outcome and leaves G and H unclaimed.
 
+The M6 compiler begins from a cyclic tag system: each step reads and deletes the first dataword bit,
+appends the production under a cursor on a 1 and nothing on a 0, and advances the cursor every step.
+Its empty dataword is halting; a run stopped at a step cap is undecided. That reference trace is
+what a Rule 110 decoder will be checked against.
+
 Local causal states find the same structure without being told the domains: cluster cells whose past
 light cones induce the same distribution over futures, then read local statistical complexity as the
 surprise of that state. Low inside domains, high at particles.
