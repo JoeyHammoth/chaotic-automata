@@ -53,7 +53,8 @@ The live queue is the [issue tracker](https://github.com/JoeyHammoth/chaotic-aut
 ## Scope in one line
 
 Spine: **M1 Atlas + M2 Inspector + M3 HashLife + M4 Stress Lab + Verifier**. M6 (Rule 110 compiler)
-is a cut line. M7 (the heritage sandpile lab) ships as the Heritage page.
+is kept in scope to build the decoder (#214). M7 (the heritage sandpile lab) ships as the Heritage
+page. The Inspector adds rule 110 (#215), and embeddings run as a GPU job (#213).
 
 ## Honesty rules
 

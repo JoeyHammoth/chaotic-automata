@@ -140,8 +140,9 @@ short version is in [`docs/architecture.md`](docs/architecture.md), and the deci
 | Stretch | **M6 Compiler** | Compile a cyclic tag system into a Rule 110 initial condition |
 | Stretch | **M7 Heritage** | The original sandpile lab rebuilt on the shared engine |
 
-The spine is **M1 + M2 + M3 + M4 + Verifier**; M6 is a cut line. M7 is shipped as the Heritage lab.
-[`docs/ROADMAP.md`](docs/ROADMAP.md) records the ordering and the cut lines.
+The spine is **M1 + M2 + M3 + M4 + Verifier**. The owner kept M6 (decoder), the Inspector's rule 110
+panel and the GPU embedding job in scope; M7 is shipped as the Heritage lab.
+[`docs/ROADMAP.md`](docs/ROADMAP.md) records the ordering and the remaining cut lines.
 
 ## Where it sits
 

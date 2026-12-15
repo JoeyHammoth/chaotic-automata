@@ -66,8 +66,9 @@ site framework and deployment mechanics are decided by the ADRs and by the M0 sp
 
 - **Sweep cost is the schedule risk.** 262,144 rules × several metrics × seeds is the long pole; the
   engine spike exists to size it before any sweep code is written.
-- **The embedding job needs a GPU** or a documented subsample. The design doc says "hours on a modest
-  GPU"; that assumption should be tested on the machine that will run it.
+- **The embedding job needs a GPU.** Decided on 2026-12-14 to run the full job on a GPU, with no
+  documented subsample (#213, build #222). The design doc says "hours on a modest GPU"; that
+  assumption is still untested on the machine that will run it.
 - **Page weight.** Metrics plus embeddings plus tiles can exceed the LCP budget in §1.3. Decide the
   shipping subset before the frontend is built.
 - **Two implementations is a real cost** and the reason the schedule must allow for it (ADR 0002).

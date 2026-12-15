@@ -34,6 +34,13 @@ a 4G profile, after a first cold run that took 9.4 s. It is reported rather than
 the number the exit criterion actually cares about. The map figure is the one to watch if the page
 grows.
 
+On 2026-12-15 a probe under the same conditions found the cause of the gap. `site/src/main.ts`
+awaits the noise-overlay product (its manifest plus four survival grids) before the first `draw()`,
+and the renderer requests map tiles only in `draw()`. The first map paint therefore waits for that
+chain even with the overlay off: in the probe it took about 1.45 s (5.3 s to 6.8 s), and the first
+tile request started at 6.99 s. The fix is tracked as #225. The numbers above stay recorded as
+measured.
+
 ## Conditions
 
 - **LCP, transfer and readiness:** 1920×1080 viewport, cold cache, 4× CPU throttle, 4G emulation

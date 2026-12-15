@@ -140,5 +140,5 @@ These are issues, not assumptions:
 - ~~Single colouring or streamed layers~~ — decided: one pre-rendered pyramid per metric.
 - ~~Site framework~~ — decided: Vite plus hand-written TypeScript, not a framework.
 - ~~PR previews~~ — not available on Pages and not configured; PRs are checked by CI.
-- How embeddings ship, if at all: the metric table lists them, no embedding product exists, and the
-  cost on a CPU-only machine is untested. Tracked as issue #213.
+- ~~How embeddings ship~~ — decided (#213): run the full job on a GPU and ship the result, with no
+  CPU subsample. No embedding product exists yet; tracked as #222.

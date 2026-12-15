@@ -41,7 +41,7 @@ thin band — the continuous coastline.
 | Compression complexity | compressed/raw size of the spacetime diagram | algorithmic-complexity *proxy*; the codec is part of the definition |
 | Localised-structure score | count and lifetime of components persisting after transient | detects gliders |
 | Langton lambda | fraction of non-quiescent table entries | deliberately shown as the cautionary metric: the original edge-of-chaos reading did not survive re-examination |
-| Embedding | vision-model embedding of a rollout filmstrip | offline; powers an alternative layout and similarity search |
+| Embedding | vision-model embedding of a rollout filmstrip | offline GPU job (decided #213; build #222); powers an alternative layout and similarity search |
 | Undecided mass | fraction of runs hitting the budget cap | rendered as hatching |
 
 Every metric carries a bootstrap interval over seeds. The **metric disagreement map** — pixels where
@@ -82,7 +82,7 @@ What is actually computed:
 
 Deferred, with reasons rather than silence: the localised-structure score (needs M2's particle
 machinery, #19), the Lyapunov profile (marked stretch in the design), and embeddings (GPU job, §5.6,
-not part of the sample).
+not part of the sample; decided #213, build #222).
 
 Classification order, implemented once in `computation_atlas.metrics.classify`: cap hit → `undecided`;
 period 1 with no activity → `static`; short period and low activity → `periodic`; damage dies in a
@@ -127,8 +127,9 @@ the same run as its layers.
 
 Filmstrip (≈8 frames, 64×64) per rule → vision embedding → 2D reduction (UMAP/PCA) for an alternative
 layout, plus a compact vector (16–32 dims, fp16) for nearest-neighbour search. Text-to-rule search
-uses a precomputed top-K per curated prompt; no text model ships to the browser. With no GPU, embed a
-stratified subsample and propagate by k-NN, documenting the approximation. Method reference: ASAL,
+uses a precomputed top-K per curated prompt; no text model ships to the browser. The owner chose the
+full GPU job (#213), so no stratified subsample is planned; the job is not built yet (#222). Method
+reference: ASAL,
 [arXiv:2412.17799](https://arxiv.org/abs/2412.17799) (Artificial Life 31(3), 2025).
 
 ## M2 · Inspector

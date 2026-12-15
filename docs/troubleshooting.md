@@ -46,6 +46,7 @@ bug, not a limitation.
 The panel is a committed product, not a live computation: `products/inspector/panel.json` ships rules
 18, 30 and 36 at one window. The Inspector supports 1D binary rules of radius 1–2, but only rules in
 that product have frames to show. Producing another rule is a pipeline command, not a page feature.
+Rule 110 is decided as the fourth panel rule (#215) and is tracked as #224; it is not built yet.
 
 ## A rule has no domain decomposition
 
