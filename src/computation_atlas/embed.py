@@ -196,7 +196,9 @@ def run_job(
     transformers_logging.disable_progress_bar()
 
     if not torch.cuda.is_available():
-        raise RuntimeError("the embedding job requires a CUDA GPU; no CPU subsample is shipped (#213)")
+        raise RuntimeError(
+            "the embedding job requires a CUDA GPU; no CPU subsample is shipped (#213)"
+        )
     torch.manual_seed(SEED)
     torch.cuda.manual_seed_all(SEED)
     device = torch.device(device)
@@ -212,9 +214,7 @@ def run_job(
     )
     mean_values = getattr(processor, "image_mean", None) or image_processor.image_mean
     std_values = getattr(processor, "image_std", None) or image_processor.image_std
-    image_mean = torch.tensor(mean_values, dtype=torch.float32, device=device)[
-        None, :, None, None
-    ]
+    image_mean = torch.tensor(mean_values, dtype=torch.float32, device=device)[None, :, None, None]
     image_std = torch.tensor(std_values, dtype=torch.float32, device=device)[None, :, None, None]
 
     indices = torch.arange(RULES, dtype=torch.int64)
@@ -261,9 +261,7 @@ def run_job(
         embed_started = time.perf_counter()
         with torch.inference_mode():
             for offset in range(0, batch, clip_batch):
-                sub_frames = [
-                    frame[offset : offset + clip_batch] for frame in frames
-                ]
+                sub_frames = [frame[offset : offset + clip_batch] for frame in frames]
                 sub_batch = len(sub_frames[0])
                 grid = _filmstrip_grid(sub_frames, sub_batch)
                 rgb = grid.repeat(1, 3, 1, 1)
@@ -325,9 +323,7 @@ def run_job(
         with torch.autocast(device_type="cuda", dtype=torch.float16):
             text_output = model.get_text_features(**inputs)
         text_features = (
-            text_output.pooler_output
-            if hasattr(text_output, "pooler_output")
-            else text_output
+            text_output.pooler_output if hasattr(text_output, "pooler_output") else text_output
         ).float()
         text_features = text_features / text_features.norm(dim=-1, keepdim=True).clamp_min(1e-8)
         for text, vector in zip(PROMPTS, text_features, strict=True):
@@ -393,7 +389,10 @@ def run_job(
             "cell_value": 1,
             "background_value": 0,
         },
-        "order": "row-major chart order: y = survival_index (Gray), x = birth_index (Gray); index = y * 512 + x",
+        "order": (
+            "row-major chart order: y = survival_index (Gray), x = birth_index (Gray); "
+            "index = y * 512 + x"
+        ),
         "rules": RULES,
         "reduction": {
             "method": "PCA on L2-normalised 512-d embeddings",
