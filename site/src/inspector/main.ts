@@ -1,4 +1,5 @@
 import {
+  catalogueLine,
   countRange,
   wallCountLines,
   readRuleParam,
@@ -147,6 +148,16 @@ function renderDomain(current: PanelRule): void {
       ).toFixed(1)}%`,
     );
   }
+  if (current.traveling) {
+    parts.push(
+      `${current.traveling.description}; ${(current.traveling.coverage * 100).toFixed(0)}% of cells in exact ether runs`,
+    );
+  }
+  if (current.catalogue.length > 0) {
+    parts.push(
+      `glider catalogue (signed time, displacement): ${catalogueLine(current.catalogue)}`,
+    );
+  }
   if (current.kinks) {
     const kinks = current.kinks;
     const reached = kinks.null.filter((value) => value >= kinks.real_mean).length;
@@ -190,8 +201,11 @@ function detailFor(track: PanelTrack): string {
       const others = [...event.inputs, ...event.outputs].filter((id) => id !== track.id);
       return `${event.kind} at row ${event.time} with ${others.length} other track(s)`;
     });
+  const label = track.glider
+    ? `Glider ${track.glider} (track ${track.id})`
+    : `Particle ${track.id}`;
   return [
-    `Particle ${track.id}: rows ${track.start}–${track.end} (${track.lifetime} rows)`,
+    `${label}: rows ${track.start}–${track.end} (${track.lifetime} rows)`,
     `velocity ${track.velocity.toFixed(2)} cells per step`,
     period,
     partners.length === 0 ? 'no collision partners recorded' : partners.join('; '),
@@ -235,7 +249,9 @@ function renderTracks(current: PanelRule): void {
     button.type = 'button';
     button.dataset.track = String(track.id);
     button.setAttribute('aria-pressed', 'false');
-    button.textContent = `particle ${track.id} · rows ${track.start}–${track.end} · velocity ${track.velocity.toFixed(2)}`;
+    button.textContent = track.glider
+      ? `glider ${track.glider} ${track.id} · rows ${track.start}–${track.end} · velocity ${track.velocity.toFixed(2)}`
+      : `particle ${track.id} · rows ${track.start}–${track.end} · velocity ${track.velocity.toFixed(2)}`;
     button.addEventListener('click', () => select(track.id));
     item.append(button);
     trackList.append(item);
@@ -255,7 +271,9 @@ function render(current: PanelRule): void {
       ALIVE,
     );
     filteredCaption.textContent =
-      'Domain residue: the wall columns and any cell the domain does not explain.';
+      current.traveling !== null
+        ? 'Ether residue: cells outside every exact ether run.'
+        : 'Domain residue: the wall columns and any cell the domain does not explain.';
   } else {
     paintBits(filteredCanvas, new Uint8Array(current.width * height), current.width, height, ALIVE);
     filteredCaption.textContent =
@@ -368,9 +386,10 @@ async function start(): Promise<void> {
     return;
   }
   if (requested !== null && !loaded.rules.some((entry) => entry.rule === requested)) {
+    const shipped = loaded.rules.map((entry) => entry.rule).join(', ');
     showError(
       `Rule ${String(Number.isNaN(requested) ? '?' : requested)} is not in the panel product. ` +
-        'It ships rules 18, 30 and 36 only; 1D binary radius 1–2 is the supported scope.',
+        `It ships rules ${shipped} only; 1D binary radius 1–2 is the supported scope.`,
     );
   }
   render(found);

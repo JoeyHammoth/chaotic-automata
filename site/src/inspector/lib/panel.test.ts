@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   bytesFromBase64,
+  catalogueLine,
   countRange,
   readRuleParam,
   unpackBits,
@@ -58,5 +59,14 @@ describe('panel decoders', () => {
 
   it('rejects a truncated base64 body', () => {
     expect(bytesFromBase64('')).toHaveLength(0);
+  });
+
+  it('formats the glider catalogue with signed periods', () => {
+    expect(
+      catalogueLine([
+        { name: 'A', period: [3, 2], velocity: 2 / 3, detections: 330, tracks: 16 },
+        { name: 'B', period: [4, -2], velocity: -0.5, detections: 371, tracks: 11 },
+      ]),
+    ).toBe('A (3, 2) v 0.67, 330 detections; B (4, -2) v -0.50, 371 detections');
   });
 });

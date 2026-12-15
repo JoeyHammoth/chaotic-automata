@@ -265,7 +265,8 @@ def test_the_m2_panel_numbers_are_the_products() -> None:
     text = prose("## M2")
     panel = product(PANEL)
     rules = {entry["rule"]: entry for entry in panel["rules"]}
-    assert sorted(rules) == [18, 30, 36], sorted(rules)
+    assert sorted(rules) == [18, 30, 36, 110], sorted(rules)
+    assert (rules[110]["width"], rules[110]["steps"]) == (210, 480)
     quoted(text, "`python -m computation_atlas.panel`", "M2's generator")
     quoted(
         text,

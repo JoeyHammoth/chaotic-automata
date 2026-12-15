@@ -23,6 +23,7 @@ export interface PanelRegion {
 
 export interface PanelTrack {
   id: number;
+  glider?: string;
   start: number;
   end: number;
   lifetime: number;
@@ -52,6 +53,24 @@ export interface PanelKink {
   passes: boolean;
 }
 
+export interface PanelEther {
+  description: string;
+  pattern: number[];
+  spatial_period: number;
+  time_period: number;
+  drift: number;
+  rows: number;
+  coverage: number;
+}
+
+export interface PanelGlider {
+  name: string;
+  period: [number, number];
+  velocity: number;
+  detections: number;
+  tracks: number;
+}
+
 export interface PanelRule {
   version: number;
   rule: number;
@@ -64,6 +83,8 @@ export interface PanelRule {
   claim: PanelClaim | null;
   periodic: PanelDomain | null;
   region: PanelRegion | null;
+  traveling: PanelEther | null;
+  catalogue: PanelGlider[];
   kinks: PanelKink | null;
   encodings: Record<string, string>;
   fields: { raw: string; filtered: string | null; complexity: string; damage: string };
@@ -94,6 +115,17 @@ export function wallCountLines(kinks: PanelKink): string[] {
 export function countRange(values: number[]): string {
   if (values.length === 0) return 'none';
   return `${Math.min(...values)}\u2013${Math.max(...values)}`;
+}
+
+/** One line per primitive glider: signed period, velocity and detections in the recorded window. */
+export function catalogueLine(catalogue: PanelGlider[]): string {
+  return catalogue
+    .map(
+      (entry) =>
+        `${entry.name} (${entry.period[0]}, ${entry.period[1]}) v ${entry.velocity.toFixed(2)}, ` +
+        `${entry.detections} detections`,
+    )
+    .join('; ');
 }
 
 export function bytesFromBase64(encoded: string): Uint8Array {

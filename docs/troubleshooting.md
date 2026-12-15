@@ -44,9 +44,11 @@ bug, not a limitation.
 ## The Inspector says "Rule N is not in the panel product"
 
 The panel is a committed product, not a live computation: `products/inspector/panel.json` ships rules
-18, 30 and 36 at one window. The Inspector supports 1D binary rules of radius 1–2, but only rules in
-that product have frames to show. Producing another rule is a pipeline command, not a page feature.
-Rule 110 is decided as the fourth panel rule (#215) and is tracked as #224; it is not built yet.
+18, 30, 36 and 110 at one window each. The Inspector supports 1D binary rules of radius 1–2, but
+only rules in that product have frames to show. Producing another rule is a pipeline command, not
+a page feature. Rule 110 uses a 210 x 480 window (the Cook Figure 5 reference window) and shows
+its ether domain, the A–F glider catalogue and glider tracks; its interaction list records
+end-to-start meetings between different glider types only.
 
 ## A rule has no domain decomposition
 

@@ -25,8 +25,11 @@ from pathlib import Path
 from .inspector import (
     CLAIMS,
     Domain,
+    EtherDomain,
+    GliderCatalogueEntry,
     PhaseDomain,
     Rule1D,
+    analyse_rule110,
     calibrate_kinks,
     elementary,
     filtered_field,
@@ -39,8 +42,11 @@ from .inspector import (
     track,
 )
 
-PANEL_VERSION = 2
-DEFAULT_RULES = (18, 30, 36)
+PANEL_VERSION = 3
+DEFAULT_RULES = (18, 30, 36, 110)
+# Rule 110's glider catalogue is measured on the reference window of Cook's Figure 5 tests:
+# 210 cells across, 480 steps, seed 11. The step count is what lets the slow F glider repeat.
+RULE_WINDOWS = {110: (210, 480)}
 ENCODINGS = {
     "bits": "base64, row-major, low bit first, each row padded to a byte",
     "levels": "base64, one byte per cell, 255 is the peak local complexity of this window",
@@ -132,6 +138,28 @@ def _region_payload(region: PhaseDomain | None) -> dict[str, object] | None:
     }
 
 
+def _ether_payload(domain: EtherDomain) -> dict[str, object]:
+    return {
+        "description": domain.describe(),
+        "pattern": list(domain.pattern),
+        "spatial_period": domain.spatial_period,
+        "time_period": domain.time_period,
+        "drift": domain.drift,
+        "rows": domain.rows,
+        "coverage": round(domain.coverage, 4),
+    }
+
+
+def _catalogue_payload(entry: GliderCatalogueEntry) -> dict[str, object]:
+    return {
+        "name": entry.name,
+        "period": [entry.period[0], entry.period[1]],
+        "velocity": round(entry.velocity, 4),
+        "detections": entry.detections,
+        "tracks": entry.tracks,
+    }
+
+
 def _kinks_payload(
     number: int, *, width: int, steps: int, seed: int, settle: int
 ) -> dict[str, object] | None:
@@ -175,16 +203,80 @@ def build(
     rule = elementary(number) if radius == 1 else from_number(number, radius)
     rows = spacetime(rule, width, steps, seed)
     observed = rows[settle:]
-    domain = infer_domain(rows)
-    region = infer_phase_domain(observed)
-    residue = filtered_field(observed, domain, region)
-    tracked = track(residue, min_cells=min_cells) if residue is not None else None
     states = local_causal_states(rows)
-    kinks = (
-        _kinks_payload(number, width=width, steps=steps, seed=seed, settle=settle)
-        if radius == 1
-        else None
-    )
+    anatomy = analyse_rule110(observed) if number == 110 and radius == 1 else None
+    if anatomy is not None:
+        domain = None
+        region = None
+        residue = anatomy.residue
+        tracked = None
+        kinks = None
+        tracks = [
+            {
+                "id": glider.ident,
+                "glider": glider.name,
+                "start": glider.start,
+                "end": glider.end,
+                "lifetime": glider.lifetime,
+                "velocity": round(glider.velocity, 4),
+                "period": [glider.period[0], glider.period[1]],
+                "cells": len(glider.samples),
+                "rows": [[int(time), centre] for time, centre in glider.samples],
+            }
+            for glider in anatomy.tracks
+        ]
+        collisions = [
+            {
+                "time": event.time,
+                "kind": event.kind,
+                "inputs": list(event.inputs),
+                "outputs": list(event.outputs),
+            }
+            for event in anatomy.collisions
+        ]
+        traveling = _ether_payload(anatomy.domain)
+        catalogue = [_catalogue_payload(entry) for entry in anatomy.catalogue]
+    else:
+        domain = infer_domain(rows)
+        region = infer_phase_domain(observed)
+        residue = filtered_field(observed, domain, region)
+        tracked = track(residue, min_cells=min_cells) if residue is not None else None
+        kinks = (
+            _kinks_payload(number, width=width, steps=steps, seed=seed, settle=settle)
+            if radius == 1 and (domain is not None or region is not None)
+            else None
+        )
+        tracks = []
+        if tracked is not None:
+            tracks = [
+                {
+                    "id": particle.ident,
+                    "start": particle.start,
+                    "end": particle.end,
+                    "lifetime": particle.lifetime,
+                    "velocity": particle.velocity,
+                    "period": None if particle.period is None else list(particle.period),
+                    "cells": particle.cells,
+                    "rows": [
+                        [particle.start + offset, _centre(shape)]
+                        for offset, shape in enumerate(particle.shapes)
+                    ],
+                }
+                for particle in tracked.particles
+            ]
+        collisions = []
+        if tracked is not None:
+            collisions = [
+                {
+                    "time": event.time,
+                    "kind": event.kind,
+                    "inputs": list(event.inputs),
+                    "outputs": list(event.outputs),
+                }
+                for event in tracked.collisions
+            ]
+        traveling = None
+        catalogue = []
 
     return {
         "version": PANEL_VERSION,
@@ -202,6 +294,8 @@ def build(
         "claim": _claim_payload(number),
         "periodic": _domain_payload(domain),
         "region": _region_payload(region),
+        "traveling": traveling,
+        "catalogue": catalogue,
         "kinks": kinks,
         "encodings": ENCODINGS,
         "fields": {
@@ -210,35 +304,8 @@ def build(
             "complexity": pack_levels(states.complexity[settle:]),
             "damage": pack_bits(damage_field(rule, observed)),
         },
-        "tracks": []
-        if tracked is None
-        else [
-            {
-                "id": particle.ident,
-                "start": particle.start,
-                "end": particle.end,
-                "lifetime": particle.lifetime,
-                "velocity": particle.velocity,
-                "period": None if particle.period is None else list(particle.period),
-                "cells": particle.cells,
-                "rows": [
-                    [particle.start + offset, _centre(shape)]
-                    for offset, shape in enumerate(particle.shapes)
-                ],
-            }
-            for particle in tracked.particles
-        ],
-        "collisions": []
-        if tracked is None
-        else [
-            {
-                "time": event.time,
-                "kind": event.kind,
-                "inputs": list(event.inputs),
-                "outputs": list(event.outputs),
-            }
-            for event in tracked.collisions
-        ],
+        "tracks": tracks,
+        "collisions": collisions,
         "states": {
             "count": states.count,
             "past": states.past,
@@ -246,6 +313,13 @@ def build(
             "undecided": states.undecided,
         },
     }
+
+
+def _rule_window(number: int, width: int, steps: int) -> tuple[int, int]:
+    """The committed window for a rule, when the caller left the shared default window in place."""
+    if number in RULE_WINDOWS and (width, steps) == (128, 96):
+        return RULE_WINDOWS[number]
+    return width, steps
 
 
 def build_document(
@@ -256,6 +330,12 @@ def build_document(
     seed: int = 11,
     settle: int = 8,
 ) -> dict[str, object]:
+    entries = []
+    for number in rules:
+        entry_width, entry_steps = _rule_window(number, width, steps)
+        entries.append(
+            build(number, width=entry_width, steps=entry_steps, seed=seed, settle=settle)
+        )
     return {
         "version": PANEL_VERSION,
         "generator": "python -m computation_atlas.panel",
@@ -263,9 +343,7 @@ def build_document(
         "width": width,
         "steps": steps,
         "settle": settle,
-        "rules": [
-            build(number, width=width, steps=steps, seed=seed, settle=settle) for number in rules
-        ],
+        "rules": entries,
     }
 
 

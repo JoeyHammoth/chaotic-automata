@@ -41,6 +41,11 @@ collisions are their interactions. In rule 18 every other site is zero — the s
 and the particles perform a random walk. Rule 110 has an ether background with gliders. Rule 30 has
 no known domain decomposition, and the project says exactly that.
 
+The Inspector's rule 110 panel measures the ether domain (14 cells by 7 steps, drifting 4 cells per
+step), tests the A–F glider periods by repeat on a 16-cell window, links same-type detections into
+tracks, and records end-to-start meetings between different glider types. It names no collision
+outcome and leaves G and H unclaimed.
+
 Local causal states find the same structure without being told the domains: cluster cells whose past
 light cones induce the same distribution over futures, then read local statistical complexity as the
 surprise of that state. Low inside domains, high at particles.

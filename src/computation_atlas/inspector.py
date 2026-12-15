@@ -1521,3 +1521,315 @@ def inspect(
         claim=claim(number),
         region_domain=region,
     )
+ETHER_WORD = "00010011011111"
+ETHER = bytes(int(cell) for cell in ETHER_WORD)
+ETHER_SPATIAL_PERIOD = 14
+ETHER_TIME_PERIOD = 7
+ETHER_DRIFT = 4
+ETHER_RUN_MIN = 10
+ETHER_ROTATIONS = tuple(ETHER[i:] + ETHER[:i] for i in range(ETHER_SPATIAL_PERIOD))
+
+# Primitive rule 110 gliders, signed ``(time, displacement)`` periods (Cook 2004, Figure 5).
+PRIMITIVE_GLIDER_PERIODS: dict[str, tuple[int, int]] = {
+    "A": (3, 2),
+    "B": (4, -2),
+    "C": (7, 0),
+    "D": (10, 2),
+    "E": (15, -4),
+    "F": (36, -4),
+}
+GLIDER_WINDOW = 16
+GLIDER_REPEATS = 3
+
+
+def _ether_windows() -> frozenset[bytes]:
+    extended = ETHER * 3
+    return frozenset(extended[i : i + GLIDER_WINDOW] for i in range(ETHER_SPATIAL_PERIOD))
+
+
+_ETHER_WINDOWS = _ether_windows()
+
+
+@dataclass(frozen=True)
+class EtherDomain:
+    """Rule 110's ether as a travelling periodic background, with the share it explains."""
+
+    pattern: tuple[int, ...]
+    spatial_period: int
+    time_period: int
+    drift: int
+    rows: int
+    width: int
+    covered: int
+
+    @property
+    def coverage(self) -> float:
+        return self.covered / (self.width * self.rows)
+
+    def describe(self) -> str:
+        return (
+            f"ether {ETHER_WORD}: {self.spatial_period} cells by {self.time_period} steps, "
+            f"drifting {self.drift} cells per step"
+        )
+
+
+def _ether_covered(row: bytes, min_run: int = ETHER_RUN_MIN) -> list[bool]:
+    """Cells that belong to an exact ether run of at least ``min_run`` cells at some phase."""
+    width = len(row)
+    covered = [False] * width
+    for pattern in ETHER_ROTATIONS:
+        run = 0
+        for x in range(width + 1):
+            if x < width and row[x] == pattern[x % ETHER_SPATIAL_PERIOD]:
+                run += 1
+            else:
+                if run >= min_run:
+                    for index in range(x - run, x):
+                        covered[index] = True
+                run = 0
+    return covered
+
+
+def infer_ether_domain(
+    rows: tuple[bytes, ...] | list[bytes],
+    *,
+    min_run: int = ETHER_RUN_MIN,
+    min_coverage: float = 0.25,
+) -> EtherDomain | None:
+    """The ether domain when exact ether runs cover at least ``min_coverage`` of the window.
+
+    Rule 110's ether appears in different spatial phases across a field, so a single global
+    phase mismatches about half of a random soup. Each row is read against every rotation and a
+    cell counts as domain only when it sits in an exact run ``min_run`` cells long or longer.
+    """
+    if not rows:
+        raise ValueError("rows is empty")
+    width = len(rows[0])
+    if any(len(row) != width for row in rows):
+        raise ValueError("every row must be the same width")
+    if min_run < 1:
+        raise ValueError("min_run must be at least 1")
+    covered = sum(sum(_ether_covered(row, min_run)) for row in rows)
+    if covered < min_coverage * width * len(rows):
+        return None
+    return EtherDomain(
+        pattern=tuple(ETHER),
+        spatial_period=ETHER_SPATIAL_PERIOD,
+        time_period=ETHER_TIME_PERIOD,
+        drift=ETHER_DRIFT,
+        rows=len(rows),
+        width=width,
+        covered=covered,
+    )
+
+
+def ether_residue(
+    rows: tuple[bytes, ...] | list[bytes],
+    *,
+    min_run: int = ETHER_RUN_MIN,
+) -> tuple[bytes, ...]:
+    """Mask of cells outside every exact ether run: the ether's unexplained residue."""
+    return tuple(
+        bytes(0 if flag else 1 for flag in _ether_covered(row, min_run)) for row in rows
+    )
+
+
+@dataclass(frozen=True)
+class GliderCatalogueEntry:
+    name: str
+    period: tuple[int, int]
+    detections: int
+    tracks: int
+
+    @property
+    def velocity(self) -> float:
+        return self.period[1] / self.period[0]
+
+
+@dataclass(frozen=True)
+class GliderTrack:
+    ident: int
+    name: str
+    period: tuple[int, int]
+    samples: tuple[tuple[float, float], ...]
+
+    @property
+    def start(self) -> int:
+        return int(self.samples[0][0])
+
+    @property
+    def end(self) -> int:
+        return int(self.samples[-1][0])
+
+    @property
+    def lifetime(self) -> int:
+        return self.end - self.start
+
+    @property
+    def velocity(self) -> float:
+        return self.period[1] / self.period[0]
+
+
+@dataclass(frozen=True)
+class Rule110Anatomy:
+    domain: EtherDomain
+    residue: tuple[bytes, ...]
+    catalogue: tuple[GliderCatalogueEntry, ...]
+    tracks: tuple[GliderTrack, ...]
+    collisions: tuple[Collision, ...]
+
+
+def _glider_repeats(
+    rows: tuple[bytes, ...] | list[bytes], t: int, x: int, period: tuple[int, int]
+) -> bool:
+    tau, dx = period
+    width = len(rows[0])
+    sample = (rows[t] + rows[t])[x : x + GLIDER_WINDOW]
+    for k in range(1, GLIDER_REPEATS + 1):
+        row = rows[t + k * tau]
+        position = (x + k * dx) % width
+        if (row + row)[position : position + GLIDER_WINDOW] != sample:
+            return False
+    return True
+
+
+def _glider_clusters(
+    rows: tuple[bytes, ...] | list[bytes], period: tuple[int, int], start: int
+) -> dict[int, tuple[float, ...]]:
+    width = len(rows[0])
+    tau, _ = period
+    last = len(rows) - GLIDER_REPEATS * tau
+    clusters: dict[int, tuple[float, ...]] = {}
+    for t in range(start, last):
+        doubled = rows[t] + rows[t]
+        xs = [
+            x
+            for x in range(width)
+            if doubled[x : x + GLIDER_WINDOW] not in _ETHER_WINDOWS
+            and _glider_repeats(rows, t, x, period)
+        ]
+        if not xs:
+            continue
+        groups: list[list[int]] = [[xs[0]]]
+        for x in xs[1:]:
+            if x - groups[-1][-1] <= 3:
+                groups[-1].append(x)
+            else:
+                groups.append([x])
+        clusters[t] = tuple(sum(group) / len(group) for group in groups)
+    return clusters
+
+
+def _chain_clusters(
+    clusters: dict[int, tuple[float, ...]],
+    *,
+    width: int,
+    period: tuple[int, int],
+    max_gap: int = 3,
+    min_samples: int = 4,
+) -> list[list[tuple[int, float]]]:
+    tau, dx = period
+    speed = abs(dx / tau)
+    open_chains: list[tuple[list[tuple[int, float]], float, int]] = []
+    finished: list[list[tuple[int, float]]] = []
+    for t in sorted(clusters):
+        used: set[int] = set()
+        fresh: list[tuple[list[tuple[int, float]], float, int]] = []
+        for centre in clusters[t]:
+            best: tuple[tuple[float, int], int] | None = None
+            for index, (_, last_centre, last_time) in enumerate(open_chains):
+                if index in used:
+                    continue
+                gap = t - last_time
+                if gap < 1 or gap > max_gap:
+                    continue
+                delta = abs(centre - last_centre)
+                delta = min(delta, width - delta)
+                reach = 2.0 + speed * gap + 2.0 * gap
+                if delta <= reach:
+                    score = (delta, gap)
+                    if best is None or score < best[0]:
+                        best = (score, index)
+            if best is None:
+                fresh.append(([(t, centre)], centre, t))
+            else:
+                index = best[1]
+                used.add(index)
+                chain = open_chains[index][0]
+                fresh.append((chain + [(t, centre)], centre, t))
+        finished.extend(
+            open_chains[index][0] for index in range(len(open_chains)) if index not in used
+        )
+        open_chains = fresh
+    finished.extend(chain for chain, _, _ in open_chains)
+    return [chain for chain in finished if len(chain) >= min_samples]
+
+
+def analyse_rule110(
+    rows: tuple[bytes, ...] | list[bytes],
+    *,
+    start: int = 0,
+    min_run: int = ETHER_RUN_MIN,
+) -> Rule110Anatomy | None:
+    """Ether domain, glider catalogue, glider tracks and track meetings for rule 110.
+
+    Primitive glider types are found by the repeat test of Cook's Figure 5: a 16-cell window,
+    not ether, that returns three times at the candidate signed ``(time, displacement)`` period.
+    Tracks link same-type detections across rows, allowing short gaps, and an interaction is a
+    recorded end-to-start meeting of two different glider types. No collision outcome is named.
+    """
+    domain = infer_ether_domain(rows, min_run=min_run)
+    if domain is None:
+        return None
+    width = len(rows[0])
+    catalogue: list[GliderCatalogueEntry] = []
+    found: list[tuple[str, tuple[int, int], list[tuple[int, float]]]] = []
+    for name, period in PRIMITIVE_GLIDER_PERIODS.items():
+        clusters = _glider_clusters(rows, period, start)
+        chains = _chain_clusters(clusters, width=width, period=period)
+        catalogue.append(
+            GliderCatalogueEntry(
+                name=name,
+                period=period,
+                detections=sum(len(group) for group in clusters.values()),
+                tracks=len(chains),
+            )
+        )
+        found.extend((name, period, chain) for chain in chains)
+    found.sort(key=lambda item: (item[2][0][0], item[2][0][1], item[0]))
+    tracks = tuple(
+        GliderTrack(
+            ident=ident,
+            name=name,
+            period=period,
+            samples=tuple((float(t), round(centre, 1)) for t, centre in chain),
+        )
+        for ident, (name, period, chain) in enumerate(found)
+    )
+    collisions: list[Collision] = []
+    for left in tracks:
+        for right in tracks:
+            if left.ident == right.ident or left.name == right.name:
+                continue
+            gap = right.start - left.end
+            if not 1 <= gap <= 4:
+                continue
+            delta = abs(right.samples[0][1] - left.samples[-1][1])
+            delta = min(delta, width - delta)
+            if delta <= 15:
+                collisions.append(
+                    Collision(
+                        time=left.end,
+                        kind="meeting",
+                        inputs=(left.ident,),
+                        outputs=(right.ident,),
+                    )
+                )
+    collisions.sort(key=lambda event: (event.time, event.kind, event.inputs, event.outputs))
+    return Rule110Anatomy(
+        domain=domain,
+        residue=ether_residue(rows, min_run=min_run),
+        catalogue=tuple(catalogue),
+        tracks=tracks,
+        collisions=tuple(collisions),
+    )

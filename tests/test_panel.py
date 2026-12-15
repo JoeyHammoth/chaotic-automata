@@ -121,3 +121,70 @@ def test_a_rule_with_no_domain_has_no_residue_argument_to_make() -> None:
 
     rows = spacetime(elementary(30), 64, 40, 11)
     assert filtered_field(rows[8:], infer_domain(rows), infer_phase_domain(rows[8:])) is None
+
+def test_ether_domain_and_residue_follow_exact_ether_runs() -> None:
+    from computation_atlas.inspector import (
+        ETHER,
+        elementary,
+        ether_residue,
+        infer_ether_domain,
+        spacetime_from,
+    )
+
+    rows = spacetime_from(elementary(110), bytes(ETHER * 10), 4)
+    domain = infer_ether_domain(rows)
+    assert domain is not None
+    assert domain.coverage == 1.0
+    assert sum(sum(row) for row in ether_residue(rows)) == 0
+
+    broken = bytearray(ETHER * 10)
+    broken[30] ^= 1
+    rows = spacetime_from(elementary(110), bytes(broken), 4)
+    assert sum(sum(row) for row in ether_residue(rows)) > 0
+
+
+def test_rule_110_ships_ether_domain_catalogue_tracks_and_meetings() -> None:
+    panel = build(110, width=210, steps=480, seed=11)
+    assert panel["version"] == 3
+    assert panel["claim"] is not None and panel["claim"]["verified"] is True
+    assert panel["periodic"] is None
+    assert panel["region"] is None
+    assert panel["kinks"] is None
+    traveling = panel["traveling"]
+    assert traveling is not None
+    assert traveling["spatial_period"] == 14
+    assert traveling["time_period"] == 7
+    assert traveling["drift"] == 4
+    assert traveling["pattern"] == [0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1]
+    assert traveling["coverage"] > 0.5
+    assert panel["fields"]["filtered"] is not None
+    width, rows = panel["width"], panel["steps"] + 1 - panel["settle"]
+    assert len(unpack_bits(panel["fields"]["raw"], width, rows)) == rows
+    assert len(unpack_bits(panel["fields"]["filtered"], width, rows)) == rows
+    assert len(unpack_bits(panel["fields"]["damage"], width, rows)) == rows
+
+    catalogue = {entry["name"]: entry for entry in panel["catalogue"]}
+    assert list(catalogue) == ["A", "B", "C", "D", "E", "F"]
+    assert {name: entry["period"] for name, entry in catalogue.items()} == {
+        "A": [3, 2],
+        "B": [4, -2],
+        "C": [7, 0],
+        "D": [10, 2],
+        "E": [15, -4],
+        "F": [36, -4],
+    }
+    assert all(entry["detections"] > 0 for entry in catalogue.values())
+    assert all(
+        abs(entry["velocity"] - entry["period"][1] / entry["period"][0]) < 1e-4
+        for entry in catalogue.values()
+    )
+
+    assert panel["tracks"], "rule 110 must show its glider tracks"
+    for track in panel["tracks"]:
+        assert track["glider"] in catalogue
+        assert track["period"] == catalogue[track["glider"]]["period"]
+        assert track["rows"]
+    ids = {track["id"]: track["glider"] for track in panel["tracks"]}
+    for event in panel["collisions"]:
+        assert event["kind"] == "meeting"
+        assert any(ids[a] != ids[b] for a in event["inputs"] for b in event["outputs"])

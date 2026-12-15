@@ -45,8 +45,8 @@ product a change to the Inspector is most likely to touch.
 python -m computation_atlas.panel
 ```
 
-It rebuilds rules 18, 30 and 36 at 128 × 96 with seed 11, settles 8 rows, and writes
-`products/inspector/panel.json`, printing the path it wrote:
+It rebuilds rules 18, 30 and 36 at 128 × 96 and rule 110 at 210 × 480 with seed 11, settles 8
+rows, and writes `products/inspector/panel.json`, printing the path it wrote:
 
 ```text
 products/inspector/panel.json

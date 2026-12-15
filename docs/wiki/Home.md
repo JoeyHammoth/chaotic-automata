@@ -54,7 +54,8 @@ The live queue is the [issue tracker](https://github.com/JoeyHammoth/chaotic-aut
 
 Spine: **M1 Atlas + M2 Inspector + M3 HashLife + M4 Stress Lab + Verifier**. M6 (Rule 110 compiler)
 is kept in scope to build the decoder (#214). M7 (the heritage sandpile lab) ships as the Heritage
-page. The Inspector adds rule 110 (#215), and embeddings run as a GPU job (#213).
+page. The Inspector includes rule 110 (#215): its panel shows the ether domain, the A–F glider
+catalogue and glider tracks. Embeddings run as a GPU job (#213).
 
 ## Honesty rules
 
