@@ -49,19 +49,22 @@ deliverable, not an apology.
   sample, so the map and the sample measure the same quantity and `damage_died_rate` is no longer
   sample-only. At these budgets **198,719 of the 262,144 rules (75.8%)** stay `undecided`: a longer
   budget moves the boundary, it does not reach a proof, and the manifest carries the fraction.
-- **Four metrics are deferred, not approximated**: localised-structure score (needs M2 particles),
-  Lyapunov profile (design stretch), damage front speeds (only the growth rate is measured) and
-  embeddings (GPU job, decided #213; build #222). `docs/methods.md` says so beside the metric table.
+- **Three metrics are deferred, not approximated**: localised-structure score (needs M2 particles),
+  Lyapunov profile (design stretch) and damage front speeds (only the growth rate is measured).
+  Embeddings ship as a separate GPU product (#222), not as part of the sample sweep; `docs/methods.md`
+  says so beside the metric table.
 
 ## Coverage and approximation
 
 - **No rollouts are shipped.** Thumbnails are simulated on demand; the atlas is a map of measured
   behaviour, not of stored videos.
-- **Embeddings are a GPU job, not shipped yet.** The owner chose the full job on a GPU (#213, build
-  #222), so no CPU subsample is planned. No embedding product exists, and the site shows the metric
-  space only.
-- **Text-to-rule search is precomputed** for an enumerated prompt list. Free-text prompts are not
-  embedded in the browser.
+- **Embeddings are one filmstrip per rule, not multi-seed behaviour.** The product covers all
+  262,144 rules with OpenAI CLIP ViT-B/32 on one seed (11) and one 8-frame 64 x 64 filmstrip per
+  rule; no CPU subsample ships. The 2D layout is a PCA projection that keeps only the stated share
+  of variance, and a CLIP similarity is not a classification claim. The atlas page does not read
+  the product yet; its measured weight is in `docs/performance.md`.
+- **Text-to-rule search is precomputed** for an enumerated list of 12 prompts (top 20 rules each).
+  Free-text prompts are not embedded in the browser, and no text model ships there.
 - **Browser capability varies.** Tiers change speed only; deterministic output must be identical. If a
   tier disagrees, that is a bug, not a limitation.
 

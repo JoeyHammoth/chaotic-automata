@@ -44,6 +44,29 @@ therefore waited for that chain even with the overlay off: in the probe it took 
 without awaiting the overlay. After it deployed, the median first tile request moved to 1.9 s
 (runs 5.5 / 1.9 / 1.9 s). Local before/after runs are recorded on #225.
 
+## Embedding product weight (2026-12-15)
+
+`products/embeddings` is the GPU embedding product from #222. The atlas page does not fetch it
+yet, so the measured first-load transfer stays **0.23 MB** and the LCP and readiness numbers
+above are unchanged. The committed files and their gzip level 6 sizes are:
+
+| File | Raw | Gzip level 6 | Fetched on atlas first load |
+|---|---:|---:|---|
+| `embed2d.bin` | 1.05 MB | 0.94 MB | no |
+| `vectors.bin` | 8.39 MB | 7.52 MB | no |
+| `prompts.json` | 22.2 kB | 3.0 kB | no |
+| `manifest.json` | 2.8 kB | 1.2 kB | no |
+| **Total** | **9.46 MB** | **8.46 MB** | |
+
+Against the 2 MB first-load transfer budget, an eager atlas fetch of `embed2d.bin` plus
+`manifest.json` would add 0.94 MB compressed and bring the page to about **1.17 MB**
+compressed, still inside the budget; adding `vectors.bin` would bring it to about **8.69 MB**
+compressed, over the budget on this measurement. The page therefore must lazy-load the 2D layout
+after first paint and fetch the compact vectors only for a similarity search. If the atlas later
+reads either file on first load, this measurement says the 2 MB budget fails and the reading
+must be revisited. Sizes were measured on the committed files with Python's
+`gzip.compress(data, compresslevel=6, mtime=0)`.
+
 ## Conditions
 
 - **LCP, transfer and readiness:** 1920×1080 viewport, cold cache, 4× CPU throttle, 4G emulation
