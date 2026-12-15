@@ -141,6 +141,10 @@ async function start(view: View): Promise<void> {
       epsInput.value = String(Math.round(epsilon * data.slider_unit));
       epsValue.textContent = formatEpsilon(epsilon);
       paint();
+      if (noiseOn) {
+        updateLegend();
+        draw();
+      }
     } catch (error) {
       noiseToggle.disabled = true;
       noiseNote.textContent = `Noise overlay unavailable: ${error instanceof Error ? error.message : String(error)}`;
@@ -475,11 +479,13 @@ async function start(view: View): Promise<void> {
 
   sizeCanvas();
   if (fitted) camera = clampCamera(fitCamera(), frame());
-  await loadOverlay();
   draw();
   updateLegend();
   syncUrl();
   setRuleStatus('click the map to run a rule', view.canonical);
+  // The overlay is optional: its manifest and four survival grids must not hold back the first
+  // map draw, which is what requests the tiles.
+  void loadOverlay();
   window.addEventListener('resize', () => {
     sizeCanvas();
     if (fitted) resetView();
