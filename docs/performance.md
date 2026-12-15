@@ -7,39 +7,42 @@ what the numbers cover.
 
 ## Measured
 
-Deployed at <https://joeyhammoth.github.io/chaotic-automata/>, built from `376e71f` (PR #211) by
-`.github/workflows/pages.yml`, measured on 2026-12-14.
+Deployed at <https://joeyhammoth.github.io/chaotic-automata/>, built from `5d1eb96` (PR #227) by
+`.github/workflows/pages.yml`. LCP, transfer and readiness were measured on 2026-12-15; the frame
+row and Lighthouse were measured on 2026-12-14 on build `376e71f` and were not re-measured because
+the render path and markup did not change.
 
 | Budget (design doc §8.1) | Target | Measured | Verdict |
 |---|---|---|---|
-| Largest contentful paint | ≤ 2.5 s | **1.1 s** (runs 5.7 / 1.1 / 0.88 s) | pass |
-| Pan frame time, 95th percentile | ≤ 16.7 ms | **16.8 ms** (median 16.7 ms; every interval was one 60 Hz frame) | pass |
+| Largest contentful paint | ≤ 2.5 s | **1.2 s** (runs 5.0 / 1.2 / 1.1 s) | pass |
+| Pan frame time, 95th percentile | ≤ 16.7 ms | **16.8 ms** (median 16.7 ms; every interval was one 60 Hz frame; 2026-12-14) | pass |
 | First-load transfer, compressed | ≤ 2 MB | **0.23 MB** | pass |
-| Map painted, no tiles pending | not budgeted | 3.3 s | reported |
-| Lighthouse accessibility | ≥ 95 | **100** | pass |
+| Map painted, no tiles pending | not budgeted | **2.8 s** (runs 6.5 / 2.8 / 2.7 s) | reported |
+| Lighthouse accessibility | ≥ 95 | **100** (2026-12-14) | pass |
 
 Three cold runs, each in a fresh browser context, reporting the median. The first run of the set
-was the slow one on every metric (5.7 s LCP, 9.4 s readiness); the next two loaded in about a
-second and three seconds. The median is recorded, and the spread is not hidden.
+was the slow one on every metric (5.0 s LCP, 6.5 s readiness); the next two loaded in about a
+second and under three seconds. The median is recorded, and the spread is not hidden.
 
 ## What "LCP" does and does not describe
 
 The largest contentful paint on this page is the header text, not the map: a `<canvas>` is not an
 LCP candidate, so no LCP figure can ever describe when the atlas itself is visible. The observer
-therefore reports when the page's largest *eligible* element painted (1.1 s), while the map's own
-readiness — painted, and no tiles still in flight — is timed separately at 3.3 s.
+therefore reports when the page's largest *eligible* element painted (1.2 s), while the map's own
+readiness — painted, and no tiles still in flight — is timed separately at 2.8 s.
 
-The LCP figure is inside the 2.5 s budget. Map readiness is not: 3.3 s under 4× CPU throttling and
-a 4G profile, after a first cold run that took 9.4 s. It is reported rather than budgeted, and it is
-the number the exit criterion actually cares about. The map figure is the one to watch if the page
-grows.
+The LCP figure is inside the 2.5 s budget. Map readiness is **2.8 s** under 4× CPU throttling and
+a 4G profile, after a first cold run that took 6.5 s: 0.5 s lower than the 3.3 s recorded before the
+fix below. Readiness is still reported rather than budgeted, and it is the number the exit
+criterion actually cares about. The map figure is the one to watch if the page grows.
 
-On 2026-12-15 a probe under the same conditions found the cause of the gap. `site/src/main.ts`
-awaits the noise-overlay product (its manifest plus four survival grids) before the first `draw()`,
-and the renderer requests map tiles only in `draw()`. The first map paint therefore waits for that
-chain even with the overlay off: in the probe it took about 1.45 s (5.3 s to 6.8 s), and the first
-tile request started at 6.99 s. The fix is tracked as #225. The numbers above stay recorded as
-measured.
+On 2026-12-15 a probe under the same conditions found the cause of the earlier gap.
+`site/src/main.ts` awaited the noise-overlay product (its manifest plus four survival grids) before
+the first `draw()`, and the renderer requests map tiles only in `draw()`. The first map paint
+therefore waited for that chain even with the overlay off: in the probe it took about 1.45 s
+(5.3 s to 6.8 s), and the first tile request started at 6.99 s. PR #227 starts the first draw
+without awaiting the overlay. After it deployed, the median first tile request moved to 1.9 s
+(runs 5.5 / 1.9 / 1.9 s). Local before/after runs are recorded on #225.
 
 ## Conditions
 
