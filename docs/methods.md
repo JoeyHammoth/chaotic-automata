@@ -41,7 +41,7 @@ thin band — the continuous coastline.
 | Compression complexity | compressed/raw size of the spacetime diagram | algorithmic-complexity *proxy*; the codec is part of the definition |
 | Localised-structure score | count and lifetime of components persisting after transient | detects gliders |
 | Langton lambda | fraction of non-quiescent table entries | deliberately shown as the cautionary metric: the original edge-of-chaos reading did not survive re-examination |
-| Embedding | vision-model embedding of a rollout filmstrip | offline GPU job (decided #213; build #222); powers an alternative layout and similarity search |
+| Embedding | CLIP ViT-B/32 embedding of a rollout filmstrip | GPU product (#222); powers an alternative layout and similarity search |
 | Undecided mass | fraction of runs hitting the budget cap | rendered as hatching |
 
 Every metric carries a bootstrap interval over seeds. The **metric disagreement map** — pixels where
@@ -81,8 +81,8 @@ What is actually computed:
 - **Langton lambda** — fraction of non-quiescent rule-table entries, kept as the cautionary metric.
 
 Deferred, with reasons rather than silence: the localised-structure score (needs M2's particle
-machinery, #19), the Lyapunov profile (marked stretch in the design), and embeddings (GPU job, §5.6,
-not part of the sample; decided #213, build #222).
+machinery, #19), the Lyapunov profile (marked stretch in the design), and embeddings (shipped as a
+separate GPU product in #222, §5.6; not part of the sample).
 
 Classification order, implemented once in `computation_atlas.metrics.classify`: cap hit → `undecided`;
 period 1 with no activity → `static`; short period and low activity → `periodic`; damage dies in a
@@ -125,12 +125,37 @@ the same run as its layers.
 
 ### Illumination
 
-Filmstrip (≈8 frames, 64×64) per rule → vision embedding → 2D reduction (UMAP/PCA) for an alternative
-layout, plus a compact vector (16–32 dims, fp16) for nearest-neighbour search. Text-to-rule search
-uses a precomputed top-K per curated prompt; no text model ships to the browser. The owner chose the
-full GPU job (#213), so no stratified subsample is planned; the job is not built yet (#222). Method
-reference: ASAL,
-[arXiv:2412.17799](https://arxiv.org/abs/2412.17799) (Artificial Life 31(3), 2025).
+The owner chose the full GPU job (#213), so no stratified CPU subsample is shipped. The product is
+`products/embeddings/`, written by `python -m computation_atlas.embed` on a CUDA GPU. Method
+reference: ASAL, [arXiv:2412.17799](https://arxiv.org/abs/2412.17799) (Artificial Life 31(3),
+2025).
+
+**Model and inputs.** `openai/clip-vit-base-patch32` (OpenAI CLIP ViT-B/32), revision
+`3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268`, licence MIT (OpenAI CLIP repository). Every rule in the
+262,144-rule atlas chart gets an 8-frame rollout filmstrip from a 64 x 64 torus, seed 11, 30% soup,
+24 warm steps and cadence 8: frames are captured at steps 24, 32, 40, 48, 56, 64, 72 and 80. Each
+frame is a binary grid (1 live cell, 0 dead); the eight frames are tiled 4 across and 2 down into
+one 256 x 128 image, bilinearly resized to 224 x 224 and normalised with CLIP's image mean and
+standard deviation. The 512-d output embedding is L2-normalised.
+
+**Reduction and search.** PCA on the centred 512-d embeddings gives the 2D coordinates in
+`embed2d.bin` for an alternative layout and the 16-d compact vectors in `vectors.bin`
+(L2-normalised, float16) for nearest-neighbour search. The top two components keep 59.50% of the
+variance and the top 16 keep 87.97%. For text-to-rule search, the same CLIP text encoder embeds 12
+curated prompts and the job stores the top 20 rules per prompt in `prompts.json`; no text model
+ships to the browser. The prompts are `gliders`, `spaceships and moving patterns`, `still lifes`,
+`periodic oscillators`, `stripes`, `cell-like blobs`, `chaotic noise`, `explosive growth`,
+`ordered crystals`, `traveling waves`, `sparse dots` and `empty space`.
+
+**Product format and cost.** Each binary file has a 16-byte little-endian header `<4sIII` (magic
+`CAEM`, version 1, rule count, dimensions) followed by row-major float16 values in atlas chart
+order `index = survival_index * 512 + birth_index`. The product directory is 9.46 MB raw (8.46 MB
+gzip level 6). The job took 244.5 s wall-clock on NVIDIA GeForce RTX 4060 Laptop GPU (8187.5 MiB,
+CUDA 12.8) with Python 3.14.7, torch 2.11.0+cu128 and transformers 5.2.0: model load 7.2 s,
+simulation 140.5 s, embedding and filmstrip rendering 78.0 s, PCA 2.5 s, prompts 0.6 s, write
+0.1 s. The manifest records the model revision, seed, GPU, timings, file hashes and lengths. The
+atlas page does not read the product yet; `docs/performance.md` records its weight against the
+transfer budget.
 
 ## M2 · Inspector
 

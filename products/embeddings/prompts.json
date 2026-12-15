@@ -1,0 +1,1266 @@
+{
+ "model": "openai/clip-vit-base-patch32",
+ "prompts": [
+  {
+   "results": [
+    {
+     "index": 181573,
+     "rule": "B0125678/S014678",
+     "similarity": 0.2617
+    },
+    {
+     "index": 2586,
+     "rule": "B0124/S012",
+     "similarity": 0.2615
+    },
+    {
+     "index": 3045,
+     "rule": "B01248/S012",
+     "similarity": 0.2595
+    },
+    {
+     "index": 3557,
+     "rule": "B01248/S02",
+     "similarity": 0.2581
+    },
+    {
+     "index": 5746,
+     "rule": "B0136/S123",
+     "similarity": 0.2563
+    },
+    {
+     "index": 179535,
+     "rule": "B35678/S045678",
+     "similarity": 0.2561
+    },
+    {
+     "index": 17930,
+     "rule": "B0123/S145",
+     "similarity": 0.2551
+    },
+    {
+     "index": 186690,
+     "rule": "B015678/S134678",
+     "similarity": 0.2549
+    },
+    {
+     "index": 167247,
+     "rule": "B35678/S025678",
+     "similarity": 0.2542
+    },
+    {
+     "index": 3098,
+     "rule": "B0124/S02",
+     "similarity": 0.2537
+    },
+    {
+     "index": 187202,
+     "rule": "B015678/S0134678",
+     "similarity": 0.2534
+    },
+    {
+     "index": 11290,
+     "rule": "B0124/S0234",
+     "similarity": 0.2527
+    },
+    {
+     "index": 54346,
+     "rule": "B012356/S012346",
+     "similarity": 0.2524
+    },
+    {
+     "index": 173919,
+     "rule": "B45678/S1345678",
+     "similarity": 0.2524
+    },
+    {
+     "index": 2957,
+     "rule": "B01368/S012",
+     "similarity": 0.2522
+    },
+    {
+     "index": 2277,
+     "rule": "B01247/S12",
+     "similarity": 0.2522
+    },
+    {
+     "index": 173408,
+     "rule": "B4678/S01345678",
+     "similarity": 0.2522
+    },
+    {
+     "index": 42730,
+     "rule": "B012347/S13456",
+     "similarity": 0.2517
+    },
+    {
+     "index": 14586,
+     "rule": "B0127/S14",
+     "similarity": 0.2515
+    },
+    {
+     "index": 3685,
+     "rule": "B01246/S2",
+     "similarity": 0.2515
+    }
+   ],
+   "text": "gliders"
+  },
+  {
+   "results": [
+    {
+     "index": 8666,
+     "rule": "B012458/S34",
+     "similarity": 0.3015
+    },
+    {
+     "index": 2317,
+     "rule": "B01378/S12",
+     "similarity": 0.3013
+    },
+    {
+     "index": 5746,
+     "rule": "B0136/S123",
+     "similarity": 0.301
+    },
+    {
+     "index": 2362,
+     "rule": "B012578/S12",
+     "similarity": 0.3005
+    },
+    {
+     "index": 82464,
+     "rule": "B45/S04567",
+     "similarity": 0.3
+    },
+    {
+     "index": 16133,
+     "rule": "B01278/S4",
+     "similarity": 0.3
+    },
+    {
+     "index": 22042,
+     "rule": "B0124/S12345",
+     "similarity": 0.2996
+    },
+    {
+     "index": 12677,
+     "rule": "B01268/S24",
+     "similarity": 0.2993
+    },
+    {
+     "index": 16005,
+     "rule": "B01267/S4",
+     "similarity": 0.2988
+    },
+    {
+     "index": 82976,
+     "rule": "B45/S014567",
+     "similarity": 0.2986
+    },
+    {
+     "index": 12762,
+     "rule": "B012458/S24",
+     "similarity": 0.2981
+    },
+    {
+     "index": 8186,
+     "rule": "B0128/S3",
+     "similarity": 0.2979
+    },
+    {
+     "index": 10746,
+     "rule": "B0128/S1234",
+     "similarity": 0.2976
+    },
+    {
+     "index": 14725,
+     "rule": "B01268/S14",
+     "similarity": 0.2976
+    },
+    {
+     "index": 14650,
+     "rule": "B012578/S14",
+     "similarity": 0.2974
+    },
+    {
+     "index": 2426,
+     "rule": "B012678/S12",
+     "similarity": 0.2974
+    },
+    {
+     "index": 4069,
+     "rule": "B01248/S2",
+     "similarity": 0.2969
+    },
+    {
+     "index": 7949,
+     "rule": "B01378/S3",
+     "similarity": 0.2969
+    },
+    {
+     "index": 179551,
+     "rule": "B45678/S045678",
+     "similarity": 0.2964
+    },
+    {
+     "index": 179360,
+     "rule": "B4567/S045678",
+     "similarity": 0.2961
+    }
+   ],
+   "text": "spaceships and moving patterns"
+  },
+  {
+   "results": [
+    {
+     "index": 83167,
+     "rule": "B457/S014567",
+     "similarity": 0.2426
+    },
+    {
+     "index": 83423,
+     "rule": "B458/S014567",
+     "similarity": 0.2421
+    },
+    {
+     "index": 206175,
+     "rule": "B45678/S013468",
+     "similarity": 0.2411
+    },
+    {
+     "index": 168259,
+     "rule": "B15678/S235678",
+     "similarity": 0.241
+    },
+    {
+     "index": 82544,
+     "rule": "B36/S04567",
+     "similarity": 0.2397
+    },
+    {
+     "index": 82655,
+     "rule": "B457/S04567",
+     "similarity": 0.2395
+    },
+    {
+     "index": 82976,
+     "rule": "B45/S014567",
+     "similarity": 0.2394
+    },
+    {
+     "index": 216224,
+     "rule": "B4567/S024568",
+     "similarity": 0.2393
+    },
+    {
+     "index": 48015,
+     "rule": "B368/S01456",
+     "similarity": 0.2393
+    },
+    {
+     "index": 82527,
+     "rule": "B456/S04567",
+     "similarity": 0.239
+    },
+    {
+     "index": 134160,
+     "rule": "B34/S0278",
+     "similarity": 0.2388
+    },
+    {
+     "index": 205984,
+     "rule": "B4567/S013468",
+     "similarity": 0.2386
+    },
+    {
+     "index": 179679,
+     "rule": "B458/S045678",
+     "similarity": 0.2385
+    },
+    {
+     "index": 164205,
+     "rule": "B0134678/S5678",
+     "similarity": 0.2384
+    },
+    {
+     "index": 179232,
+     "rule": "B45/S045678",
+     "similarity": 0.2383
+    },
+    {
+     "index": 206240,
+     "rule": "B4568/S013468",
+     "similarity": 0.238
+    },
+    {
+     "index": 48207,
+     "rule": "B356/S0456",
+     "similarity": 0.238
+    },
+    {
+     "index": 5946,
+     "rule": "B012578/S123",
+     "similarity": 0.2375
+    },
+    {
+     "index": 112223,
+     "rule": "B456/S12457",
+     "similarity": 0.2374
+    },
+    {
+     "index": 30069,
+     "rule": "B0123678/S0125",
+     "similarity": 0.2373
+    }
+   ],
+   "text": "still lifes"
+  },
+  {
+   "results": [
+    {
+     "index": 38378,
+     "rule": "B012348/S012356",
+     "similarity": 0.3152
+    },
+    {
+     "index": 59498,
+     "rule": "B012346/S1236",
+     "similarity": 0.3135
+    },
+    {
+     "index": 10277,
+     "rule": "B01245/S1234",
+     "similarity": 0.3123
+    },
+    {
+     "index": 43957,
+     "rule": "B0123568/S0123456",
+     "similarity": 0.3118
+    },
+    {
+     "index": 40799,
+     "rule": "B45678/S356",
+     "similarity": 0.3115
+    },
+    {
+     "index": 26229,
+     "rule": "B01236/S135",
+     "similarity": 0.311
+    },
+    {
+     "index": 22677,
+     "rule": "B0123467/S1345",
+     "similarity": 0.3108
+    },
+    {
+     "index": 37909,
+     "rule": "B01234/S012356",
+     "similarity": 0.3108
+    },
+    {
+     "index": 23189,
+     "rule": "B0123467/S01345",
+     "similarity": 0.3108
+    },
+    {
+     "index": 24597,
+     "rule": "B01234/S35",
+     "similarity": 0.3108
+    },
+    {
+     "index": 59925,
+     "rule": "B01234/S01236",
+     "similarity": 0.3101
+    },
+    {
+     "index": 221472,
+     "rule": "B4578/S3568",
+     "similarity": 0.3098
+    },
+    {
+     "index": 59413,
+     "rule": "B01234/S1236",
+     "similarity": 0.3096
+    },
+    {
+     "index": 13258,
+     "rule": "B012358/S024",
+     "similarity": 0.3096
+    },
+    {
+     "index": 9418,
+     "rule": "B012357/S0134",
+     "similarity": 0.3093
+    },
+    {
+     "index": 27701,
+     "rule": "B01235/S0235",
+     "similarity": 0.3093
+    },
+    {
+     "index": 52181,
+     "rule": "B0123458/S01246",
+     "similarity": 0.3093
+    },
+    {
+     "index": 4645,
+     "rule": "B01245/S023",
+     "similarity": 0.3088
+    },
+    {
+     "index": 9690,
+     "rule": "B012458/S0134",
+     "similarity": 0.3086
+    },
+    {
+     "index": 5645,
+     "rule": "B013/S123",
+     "similarity": 0.3086
+    }
+   ],
+   "text": "periodic oscillators"
+  },
+  {
+   "results": [
+    {
+     "index": 228956,
+     "rule": "B1456/S568",
+     "similarity": 0.2566
+    },
+    {
+     "index": 198488,
+     "rule": "B245678/S168",
+     "similarity": 0.2556
+    },
+    {
+     "index": 162470,
+     "rule": "B024567/S01578",
+     "similarity": 0.2522
+    },
+    {
+     "index": 197030,
+     "rule": "B024568/S68",
+     "similarity": 0.2517
+    },
+    {
+     "index": 65446,
+     "rule": "B024568/S6",
+     "similarity": 0.2517
+    },
+    {
+     "index": 162649,
+     "rule": "B0245678/S01578",
+     "similarity": 0.251
+    },
+    {
+     "index": 198311,
+     "rule": "B24567/S168",
+     "similarity": 0.2507
+    },
+    {
+     "index": 935,
+     "rule": "B24568/S0",
+     "similarity": 0.2507
+    },
+    {
+     "index": 229798,
+     "rule": "B024568/S58",
+     "similarity": 0.2505
+    },
+    {
+     "index": 32678,
+     "rule": "B024568/S5",
+     "similarity": 0.2505
+    },
+    {
+     "index": 64345,
+     "rule": "B0245678/S016",
+     "similarity": 0.2502
+    },
+    {
+     "index": 10269,
+     "rule": "B014/S1234",
+     "similarity": 0.25
+    },
+    {
+     "index": 16378,
+     "rule": "B0128/S4",
+     "similarity": 0.2499
+    },
+    {
+     "index": 161957,
+     "rule": "B0124567/S1578",
+     "similarity": 0.2495
+    },
+    {
+     "index": 162134,
+     "rule": "B02345678/S1578",
+     "similarity": 0.2494
+    },
+    {
+     "index": 197977,
+     "rule": "B0245678/S0168",
+     "similarity": 0.2494
+    },
+    {
+     "index": 100177,
+     "rule": "B0345678/S157",
+     "similarity": 0.2493
+    },
+    {
+     "index": 32431,
+     "rule": "B34567/S5",
+     "similarity": 0.2489
+    },
+    {
+     "index": 32592,
+     "rule": "B345678/S5",
+     "similarity": 0.2484
+    },
+    {
+     "index": 229551,
+     "rule": "B34567/S58",
+     "similarity": 0.248
+    }
+   ],
+   "text": "stripes"
+  },
+  {
+   "results": [
+    {
+     "index": 108127,
+     "rule": "B456/S13457",
+     "similarity": 0.2971
+    },
+    {
+     "index": 46624,
+     "rule": "B45/S12456",
+     "similarity": 0.2917
+    },
+    {
+     "index": 107999,
+     "rule": "B458/S013457",
+     "similarity": 0.291
+    },
+    {
+     "index": 220639,
+     "rule": "B458/S034568",
+     "similarity": 0.2898
+    },
+    {
+     "index": 154144,
+     "rule": "B45/S0134578",
+     "similarity": 0.2898
+    },
+    {
+     "index": 107872,
+     "rule": "B4678/S013457",
+     "similarity": 0.2883
+    },
+    {
+     "index": 43786,
+     "rule": "B012378/S0123456",
+     "similarity": 0.2883
+    },
+    {
+     "index": 15613,
+     "rule": "B017/S04",
+     "similarity": 0.2881
+    },
+    {
+     "index": 107935,
+     "rule": "B468/S013457",
+     "similarity": 0.2881
+    },
+    {
+     "index": 215519,
+     "rule": "B458/S124568",
+     "similarity": 0.2869
+    },
+    {
+     "index": 215072,
+     "rule": "B45/S124568",
+     "similarity": 0.2852
+    },
+    {
+     "index": 170719,
+     "rule": "B457/S0135678",
+     "similarity": 0.2852
+    },
+    {
+     "index": 16381,
+     "rule": "B018/S4",
+     "similarity": 0.2847
+    },
+    {
+     "index": 153695,
+     "rule": "B456/S134578",
+     "similarity": 0.2847
+    },
+    {
+     "index": 108064,
+     "rule": "B45/S13457",
+     "similarity": 0.2844
+    },
+    {
+     "index": 168257,
+     "rule": "B05678/S235678",
+     "similarity": 0.2844
+    },
+    {
+     "index": 239008,
+     "rule": "B4568/S013458",
+     "similarity": 0.2842
+    },
+    {
+     "index": 107616,
+     "rule": "B46/S013457",
+     "similarity": 0.2839
+    },
+    {
+     "index": 153888,
+     "rule": "B4578/S134578",
+     "similarity": 0.2837
+    },
+    {
+     "index": 16125,
+     "rule": "B017/S4",
+     "similarity": 0.2837
+    }
+   ],
+   "text": "cell-like blobs"
+  },
+  {
+   "results": [
+    {
+     "index": 44085,
+     "rule": "B01235/S023456",
+     "similarity": 0.3064
+    },
+    {
+     "index": 251382,
+     "rule": "B0238/S012348",
+     "similarity": 0.3059
+    },
+    {
+     "index": 196957,
+     "rule": "B0145678/S68",
+     "similarity": 0.3054
+    },
+    {
+     "index": 65373,
+     "rule": "B0145678/S6",
+     "similarity": 0.3054
+    },
+    {
+     "index": 229469,
+     "rule": "B01456/S58",
+     "similarity": 0.3052
+    },
+    {
+     "index": 250889,
+     "rule": "B023/S012348",
+     "similarity": 0.3049
+    },
+    {
+     "index": 125947,
+     "rule": "B128/S01237",
+     "similarity": 0.3049
+    },
+    {
+     "index": 98223,
+     "rule": "B34568/S567",
+     "similarity": 0.3044
+    },
+    {
+     "index": 86334,
+     "rule": "B0578/S234567",
+     "similarity": 0.3044
+    },
+    {
+     "index": 217150,
+     "rule": "B05/S234568",
+     "similarity": 0.3044
+    },
+    {
+     "index": 3538,
+     "rule": "B013458/S02",
+     "similarity": 0.3042
+    },
+    {
+     "index": 196002,
+     "rule": "B014568/S0678",
+     "similarity": 0.304
+    },
+    {
+     "index": 242783,
+     "rule": "B456/S012458",
+     "similarity": 0.3037
+    },
+    {
+     "index": 142310,
+     "rule": "B0248/S0123478",
+     "similarity": 0.3037
+    },
+    {
+     "index": 120330,
+     "rule": "B0123/S12347",
+     "similarity": 0.3035
+    },
+    {
+     "index": 163676,
+     "rule": "B145678/S578",
+     "similarity": 0.3035
+    },
+    {
+     "index": 194908,
+     "rule": "B145678/S1678",
+     "similarity": 0.3035
+    },
+    {
+     "index": 120331,
+     "rule": "B123/S12347",
+     "similarity": 0.3032
+    },
+    {
+     "index": 191475,
+     "rule": "B138/S0123678",
+     "similarity": 0.3032
+    },
+    {
+     "index": 3442,
+     "rule": "B013678/S02",
+     "similarity": 0.3027
+    }
+   ],
+   "text": "chaotic noise"
+  },
+  {
+   "results": [
+    {
+     "index": 180518,
+     "rule": "B024578/S4678",
+     "similarity": 0.2529
+    },
+    {
+     "index": 164797,
+     "rule": "B01568/S05678",
+     "similarity": 0.2529
+    },
+    {
+     "index": 171471,
+     "rule": "B358/S035678",
+     "similarity": 0.2527
+    },
+    {
+     "index": 190796,
+     "rule": "B135678/S123678",
+     "similarity": 0.2524
+    },
+    {
+     "index": 187203,
+     "rule": "B15678/S0134678",
+     "similarity": 0.2524
+    },
+    {
+     "index": 163921,
+     "rule": "B03456/S5678",
+     "similarity": 0.2524
+    },
+    {
+     "index": 187715,
+     "rule": "B15678/S034678",
+     "similarity": 0.2522
+    },
+    {
+     "index": 171422,
+     "rule": "B0468/S035678",
+     "similarity": 0.2517
+    },
+    {
+     "index": 184097,
+     "rule": "B04578/S24678",
+     "similarity": 0.2512
+    },
+    {
+     "index": 181947,
+     "rule": "B12567/S14678",
+     "similarity": 0.2507
+    },
+    {
+     "index": 187185,
+     "rule": "B03578/S0134678",
+     "similarity": 0.2505
+    },
+    {
+     "index": 183073,
+     "rule": "B04578/S0124678",
+     "similarity": 0.2505
+    },
+    {
+     "index": 184729,
+     "rule": "B02468/S234678",
+     "similarity": 0.2502
+    },
+    {
+     "index": 164710,
+     "rule": "B024678/S05678",
+     "similarity": 0.2502
+    },
+    {
+     "index": 186224,
+     "rule": "B3678/S1234678",
+     "similarity": 0.2502
+    },
+    {
+     "index": 188276,
+     "rule": "B123678/S34678",
+     "similarity": 0.25
+    },
+    {
+     "index": 180947,
+     "rule": "B13457/S04678",
+     "similarity": 0.25
+    },
+    {
+     "index": 185203,
+     "rule": "B13678/S0234678",
+     "similarity": 0.2499
+    },
+    {
+     "index": 167357,
+     "rule": "B01568/S025678",
+     "similarity": 0.2498
+    },
+    {
+     "index": 12410,
+     "rule": "B0126/S24",
+     "similarity": 0.2496
+    }
+   ],
+   "text": "explosive growth"
+  },
+  {
+   "results": [
+    {
+     "index": 82143,
+     "rule": "B457/S4567",
+     "similarity": 0.2434
+    },
+    {
+     "index": 82655,
+     "rule": "B457/S04567",
+     "similarity": 0.2368
+    },
+    {
+     "index": 179232,
+     "rule": "B45/S045678",
+     "similarity": 0.2362
+    },
+    {
+     "index": 179935,
+     "rule": "B457/S45678",
+     "similarity": 0.2361
+    },
+    {
+     "index": 179744,
+     "rule": "B45/S45678",
+     "similarity": 0.2358
+    },
+    {
+     "index": 171359,
+     "rule": "B45678/S035678",
+     "similarity": 0.2358
+    },
+    {
+     "index": 180191,
+     "rule": "B458/S45678",
+     "similarity": 0.2349
+    },
+    {
+     "index": 8597,
+     "rule": "B0123468/S34",
+     "similarity": 0.2344
+    },
+    {
+     "index": 16170,
+     "rule": "B01234578/S4",
+     "similarity": 0.2343
+    },
+    {
+     "index": 31498,
+     "rule": "B012378/S015",
+     "similarity": 0.2341
+    },
+    {
+     "index": 31477,
+     "rule": "B01237/S015",
+     "similarity": 0.2341
+    },
+    {
+     "index": 14714,
+     "rule": "B012678/S14",
+     "similarity": 0.2338
+    },
+    {
+     "index": 22805,
+     "rule": "B0123478/S1345",
+     "similarity": 0.2336
+    },
+    {
+     "index": 15457,
+     "rule": "B046/S04",
+     "similarity": 0.2333
+    },
+    {
+     "index": 24469,
+     "rule": "B0123468/S345",
+     "similarity": 0.2328
+    },
+    {
+     "index": 50288,
+     "rule": "B36/S0146",
+     "similarity": 0.2328
+    },
+    {
+     "index": 179296,
+     "rule": "B46/S045678",
+     "similarity": 0.2325
+    },
+    {
+     "index": 15774,
+     "rule": "B0468/S04",
+     "similarity": 0.2325
+    },
+    {
+     "index": 180000,
+     "rule": "B4578/S45678",
+     "similarity": 0.2325
+    },
+    {
+     "index": 2157,
+     "rule": "B01346/S12",
+     "similarity": 0.2324
+    }
+   ],
+   "text": "ordered crystals"
+  },
+  {
+   "results": [
+    {
+     "index": 34136,
+     "rule": "B245678/S0156",
+     "similarity": 0.2646
+    },
+    {
+     "index": 27149,
+     "rule": "B013/S01235",
+     "similarity": 0.2639
+    },
+    {
+     "index": 227673,
+     "rule": "B0245678/S1568",
+     "similarity": 0.2629
+    },
+    {
+     "index": 171599,
+     "rule": "B356/S35678",
+     "similarity": 0.2625
+    },
+    {
+     "index": 93216,
+     "rule": "B45/S023567",
+     "similarity": 0.262
+    },
+    {
+     "index": 11238,
+     "rule": "B0248/S01234",
+     "similarity": 0.2612
+    },
+    {
+     "index": 34467,
+     "rule": "B14567/S156",
+     "similarity": 0.2607
+    },
+    {
+     "index": 228184,
+     "rule": "B245678/S01568",
+     "similarity": 0.2605
+    },
+    {
+     "index": 201742,
+     "rule": "B03/S012368",
+     "similarity": 0.2603
+    },
+    {
+     "index": 228189,
+     "rule": "B0145678/S01568",
+     "similarity": 0.2603
+    },
+    {
+     "index": 64345,
+     "rule": "B0245678/S016",
+     "similarity": 0.2595
+    },
+    {
+     "index": 228699,
+     "rule": "B1245678/S0568",
+     "similarity": 0.2595
+    },
+    {
+     "index": 251382,
+     "rule": "B0238/S012348",
+     "similarity": 0.2593
+    },
+    {
+     "index": 251417,
+     "rule": "B024/S12348",
+     "similarity": 0.259
+    },
+    {
+     "index": 228185,
+     "rule": "B0245678/S01568",
+     "similarity": 0.2588
+    },
+    {
+     "index": 34128,
+     "rule": "B345678/S0156",
+     "similarity": 0.2585
+    },
+    {
+     "index": 228696,
+     "rule": "B245678/S0568",
+     "similarity": 0.2585
+    },
+    {
+     "index": 227672,
+     "rule": "B245678/S1568",
+     "similarity": 0.2583
+    },
+    {
+     "index": 120294,
+     "rule": "B0248/S012347",
+     "similarity": 0.2581
+    },
+    {
+     "index": 98140,
+     "rule": "B145678/S567",
+     "similarity": 0.2581
+    }
+   ],
+   "text": "traveling waves"
+  },
+  {
+   "results": [
+    {
+     "index": 168584,
+     "rule": "B2367/S0235678",
+     "similarity": 0.3257
+    },
+    {
+     "index": 179848,
+     "rule": "B2367/S45678",
+     "similarity": 0.3254
+    },
+    {
+     "index": 178313,
+     "rule": "B02367/S145678",
+     "similarity": 0.3252
+    },
+    {
+     "index": 170802,
+     "rule": "B013578/S0135678",
+     "similarity": 0.3252
+    },
+    {
+     "index": 176822,
+     "rule": "B023567/S0245678",
+     "similarity": 0.3252
+    },
+    {
+     "index": 166567,
+     "rule": "B24567/S0125678",
+     "similarity": 0.3252
+    },
+    {
+     "index": 169627,
+     "rule": "B12467/S1235678",
+     "similarity": 0.325
+    },
+    {
+     "index": 178825,
+     "rule": "B02367/S0145678",
+     "similarity": 0.325
+    },
+    {
+     "index": 176400,
+     "rule": "B3478/S245678",
+     "similarity": 0.325
+    },
+    {
+     "index": 163978,
+     "rule": "B012367/S5678",
+     "similarity": 0.3247
+    },
+    {
+     "index": 170728,
+     "rule": "B2347/S0135678",
+     "similarity": 0.3242
+    },
+    {
+     "index": 170159,
+     "rule": "B34567/S135678",
+     "similarity": 0.3242
+    },
+    {
+     "index": 166575,
+     "rule": "B34567/S0125678",
+     "similarity": 0.3242
+    },
+    {
+     "index": 186068,
+     "rule": "B123457/S1234678",
+     "similarity": 0.324
+    },
+    {
+     "index": 168728,
+     "rule": "B2478/S0235678",
+     "similarity": 0.324
+    },
+    {
+     "index": 164586,
+     "rule": "B012347/S05678",
+     "similarity": 0.324
+    },
+    {
+     "index": 173776,
+     "rule": "B3457/S1345678",
+     "similarity": 0.3237
+    },
+    {
+     "index": 168082,
+     "rule": "B013467/S235678",
+     "similarity": 0.3237
+    },
+    {
+     "index": 173195,
+     "rule": "B12367/S01345678",
+     "similarity": 0.3235
+    },
+    {
+     "index": 168649,
+     "rule": "B02357/S0235678",
+     "similarity": 0.3235
+    }
+   ],
+   "text": "sparse dots"
+  },
+  {
+   "results": [
+    {
+     "index": 168259,
+     "rule": "B15678/S235678",
+     "similarity": 0.2793
+    },
+    {
+     "index": 218079,
+     "rule": "B458/S0234568",
+     "similarity": 0.2729
+    },
+    {
+     "index": 183111,
+     "rule": "B25678/S0124678",
+     "similarity": 0.271
+    },
+    {
+     "index": 164205,
+     "rule": "B0134678/S5678",
+     "similarity": 0.2683
+    },
+    {
+     "index": 37162,
+     "rule": "B01234578/S2356",
+     "similarity": 0.2668
+    },
+    {
+     "index": 7233,
+     "rule": "B056/S03",
+     "similarity": 0.2668
+    },
+    {
+     "index": 7614,
+     "rule": "B0568/S03",
+     "similarity": 0.2668
+    },
+    {
+     "index": 189121,
+     "rule": "B057/S03678",
+     "similarity": 0.2666
+    },
+    {
+     "index": 138561,
+     "rule": "B05678/S0378",
+     "similarity": 0.2666
+    },
+    {
+     "index": 138430,
+     "rule": "B0567/S0378",
+     "similarity": 0.2666
+    },
+    {
+     "index": 115393,
+     "rule": "B057/S047",
+     "similarity": 0.2666
+    },
+    {
+     "index": 115518,
+     "rule": "B0578/S047",
+     "similarity": 0.2666
+    },
+    {
+     "index": 165084,
+     "rule": "B1457/S015678",
+     "similarity": 0.2664
+    },
+    {
+     "index": 15422,
+     "rule": "B05/S04",
+     "similarity": 0.2661
+    },
+    {
+     "index": 186690,
+     "rule": "B015678/S134678",
+     "similarity": 0.2661
+    },
+    {
+     "index": 15809,
+     "rule": "B058/S04",
+     "similarity": 0.2661
+    },
+    {
+     "index": 182931,
+     "rule": "B13467/S0124678",
+     "similarity": 0.2661
+    },
+    {
+     "index": 180572,
+     "rule": "B145678/S4678",
+     "similarity": 0.2661
+    },
+    {
+     "index": 166727,
+     "rule": "B25678/S0125678",
+     "similarity": 0.2661
+    },
+    {
+     "index": 123585,
+     "rule": "B057/S037",
+     "similarity": 0.2659
+    }
+   ],
+   "text": "empty space"
+  }
+ ],
+ "top_k": 20
+}

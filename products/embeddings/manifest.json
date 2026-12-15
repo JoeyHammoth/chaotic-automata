@@ -1,0 +1,127 @@
+{
+  "cost": {
+    "embedding_seconds": 78.041,
+    "model_load_seconds": 7.217,
+    "prompt_seconds": 0.612,
+    "reduction_seconds": 2.543,
+    "rules": 262144,
+    "simulation_seconds": 140.485,
+    "total_seconds": 244.549,
+    "write_seconds": 0.133
+  },
+  "files": {
+    "embed2d": {
+      "bytes": 1048592,
+      "dtype": "float16",
+      "header_bytes": 16,
+      "max": [
+        0.31298828125,
+        0.1944580078125
+      ],
+      "min": [
+        -0.483154296875,
+        -0.4189453125
+      ],
+      "path": "embed2d.bin",
+      "sha256": "6a1b9dd3e680fd78c48da39f476c3520d1722b703bb801d48898850ec5414753",
+      "shape": [
+        262144,
+        2
+      ]
+    },
+    "prompts": {
+      "bytes": 22244,
+      "path": "prompts.json",
+      "prompts": 12,
+      "sha256": "7ca8bc3f93a5f9837c48bcd2f9ef29d765b4dfb1956845318e7a476582e9dc4b",
+      "top_k": 20
+    },
+    "vectors": {
+      "bytes": 8388624,
+      "dtype": "float16",
+      "header_bytes": 16,
+      "path": "vectors.bin",
+      "sha256": "c54824302bbe97486cf0f4ecb847ad9a55c409990d03055bbeac3ddea9584805",
+      "shape": [
+        262144,
+        16
+      ]
+    }
+  },
+  "filmstrip": {
+    "background_value": 0,
+    "cadence": 8,
+    "capture_steps": [
+      24,
+      32,
+      40,
+      48,
+      56,
+      64,
+      72,
+      80
+    ],
+    "cell_value": 1,
+    "density_percent": 30,
+    "frames": 8,
+    "grid": [
+      2,
+      4
+    ],
+    "lattice": [
+      64,
+      64
+    ],
+    "warm": 24
+  },
+  "git_sha": "f207980d87b9743de3d6e9311b138a25995b8468",
+  "gpu": {
+    "cuda": "12.8",
+    "memory_mib": 8187.5,
+    "name": "NVIDIA GeForce RTX 4060 Laptop GPU"
+  },
+  "kind": "embeddings",
+  "model": {
+    "embedding_dim": 512,
+    "license": "MIT (OpenAI CLIP repository, https://github.com/openai/CLIP/blob/main/LICENSE)",
+    "name": "openai/clip-vit-base-patch32",
+    "revision": "3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268",
+    "text_encoder": "same model, used only by the job"
+  },
+  "order": "row-major chart order: y = survival_index (Gray), x = birth_index (Gray); index = y * 512 + x",
+  "pipeline_version": "0.1.0",
+  "reduction": {
+    "compact_dims": 16,
+    "compact_normalised": true,
+    "embed2d_dims": 2,
+    "explained_variance_ratio": [
+      0.503849,
+      0.09111,
+      0.063808,
+      0.042396,
+      0.037579,
+      0.028122,
+      0.019715,
+      0.017074,
+      0.0142,
+      0.01216,
+      0.010611,
+      0.009991,
+      0.008737,
+      0.007614,
+      0.006934,
+      0.005828
+    ],
+    "method": "PCA on L2-normalised 512-d embeddings"
+  },
+  "rules": 262144,
+  "schema": 1,
+  "seed": 11,
+  "toolchain": {
+    "numpy": "2.5.5",
+    "python": "3.14.7",
+    "torch": "2.11.0+cu128",
+    "transformers": "5.2.0"
+  },
+  "version": 1
+}

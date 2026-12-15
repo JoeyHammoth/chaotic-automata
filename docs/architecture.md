@@ -39,6 +39,7 @@ rule space ──► sweep ──► products/atlas/{activity,compression,damage
                     │       products/atlas/tiles/{layer}/{z}/{x}/{y}.*
                     ├─► products/sample/ (64×64 quadrant sample + rules)
                     ├─► products/inspector/panel.json (rules 18, 30, 36, 110)
+                    ├─► products/embeddings/ (GPU CLIP filmstrip embeddings; not read by the atlas page yet)
                     ├─► products/noise/ (survival anchors)
                     ├─► products/stress/panel.json
                     ├─► products/verifier/ (manifest + cryptid ladder)
@@ -63,6 +64,7 @@ Sizes are the committed files.
 | `products/atlas` | 512×512 chart: four metric layers and `classes.bin`, plus six pre-rendered tile pyramids (including `disagreement`) | ~2.8 MB of binaries, 1.2 MB of tiles |
 | `products/sample` | 64×64 sample in four landmark quadrants: `rules.json`, `metrics.bin`, `classes.bin` | <1 MB |
 | `products/inspector` | `panel.json`: domains, particles and interactions for rules 18, 30, 36 and 110 | <1 MB |
+| `products/embeddings` | CLIP ViT-B/32 filmstrip embeddings: `embed2d.bin` (2D PCA), `vectors.bin` (16-d fp16), `prompts.json` (12 prompts, top 20), `manifest.json` | 9.46 MB |
 | `products/noise` | `survival-*.bin`: survival curves at four noise anchors, with hashes | 4 × 16 KB |
 | `products/stress` | `panel.json`: Toom and Domany–Kinzel runs | <1 MB |
 | `products/verifier` | `manifest.json`: exhaustive counts, champion, cryptids; `cryptid-ladder.json`: the 10^10 mirror | <1 MB |
@@ -140,5 +142,7 @@ These are issues, not assumptions:
 - ~~Single colouring or streamed layers~~ — decided: one pre-rendered pyramid per metric.
 - ~~Site framework~~ — decided: Vite plus hand-written TypeScript, not a framework.
 - ~~PR previews~~ — not available on Pages and not configured; PRs are checked by CI.
-- ~~How embeddings ship~~ — decided (#213): run the full job on a GPU and ship the result, with no
-  CPU subsample. No embedding product exists yet; tracked as #222.
+- ~~How embeddings ship~~ — decided (#213) and shipped (#222): the full job runs on a GPU with no
+  CPU subsample and writes `products/embeddings/`; the manifest names the model revision, seed, GPU
+  and wall-clock cost. The atlas page does not read it yet, and `docs/performance.md` records the
+  measured weight against the transfer budget.

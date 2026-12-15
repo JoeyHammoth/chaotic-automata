@@ -32,15 +32,15 @@ live queue.
 1. M7 Heritage → keep as a short page using the statistics toolkit, no engine migration.
 2. Lenia-lite → ship the discrete atlas only.
 
-## Decided, not yet built
+## Decisions and status
 
-- **Embeddings (#213):** run the full job on a GPU and ship the result; no CPU subsample. Tracked as
-  #222.
+- **Embeddings (#213):** the full GPU job shipped (#222) with no CPU subsample; the atlas page does
+  not read the product yet, and `docs/performance.md` records its weight.
 - **M6 Compiler (#214):** build the decoder against the cyclic-tag reference trace; the cut to phases
-  1–2 was not taken. Phase 1, the cyclic-tag interpreter and reference trace, is built; phases 2–3
-  (annotated Rule 110 viewer and encoder checked by decoding) remain open in #223.
-- **Inspector rule 110 (#215):** add rule 110 with its particle catalogue and domain display.
-  Tracked as #224.
+  1–2 was not taken. Phase 1, the cyclic-tag interpreter and reference trace, is built (#231);
+  phases 2–3 (annotated Rule 110 viewer and encoder checked by decoding) remain open in #223.
+- **Inspector rule 110 (#215):** shipped (#224, PR #230) with its ether domain, A–F glider
+  catalogue and recorded window meetings.
 
 ## Not scheduled
 
