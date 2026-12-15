@@ -169,8 +169,9 @@ def _filmstrip_grid(frames: list[object], batch: int) -> object:
     """Tile 8 frames as a 4 x 2 grid of 64 x 64 cells: a [batch, 1, 256, 256] float tensor."""
     import torch
 
-    size = LATTICE * FILMSTRIP_ROWS
-    grid = torch.zeros((batch, 1, size, size), dtype=torch.float32, device=frames[0].device)
+    height = LATTICE * FILMSTRIP_ROWS
+    width = LATTICE * FILMSTRIP_COLUMNS
+    grid = torch.zeros((batch, 1, height, width), dtype=torch.float32, device=frames[0].device)
     for index, frame in enumerate(frames):
         row = (index // FILMSTRIP_COLUMNS) * LATTICE
         column = (index % FILMSTRIP_COLUMNS) * LATTICE
@@ -189,6 +190,10 @@ def run_job(
     started = time.perf_counter()
     import torch
     from transformers import CLIPModel, CLIPProcessor
+    from transformers.utils import logging as transformers_logging
+
+    transformers_logging.set_verbosity_error()
+    transformers_logging.disable_progress_bar()
 
     if not torch.cuda.is_available():
         raise RuntimeError("the embedding job requires a CUDA GPU; no CPU subsample is shipped (#213)")
@@ -267,8 +272,12 @@ def run_job(
                 )
                 chunk = (resized - image_mean) / image_std
                 with torch.autocast(device_type="cuda", dtype=torch.float16):
-                    features = model.get_image_features(pixel_values=chunk)
-                features = features.float()
+                    image_output = model.get_image_features(pixel_values=chunk)
+                features = (
+                    image_output.pooler_output
+                    if hasattr(image_output, "pooler_output")
+                    else image_output
+                ).float()
                 features = features / features.norm(dim=-1, keepdim=True).clamp_min(1e-8)
                 embeddings[start + offset : start + offset + len(features)] = features.to(
                     torch.float16
@@ -314,8 +323,12 @@ def run_job(
         inputs = processor(text=list(PROMPTS), return_tensors="pt", padding=True, truncation=True)
         inputs = {key: value.to(device) for key, value in inputs.items()}
         with torch.autocast(device_type="cuda", dtype=torch.float16):
-            text_features = model.get_text_features(**inputs)
-        text_features = text_features.float()
+            text_output = model.get_text_features(**inputs)
+        text_features = (
+            text_output.pooler_output
+            if hasattr(text_output, "pooler_output")
+            else text_output
+        ).float()
         text_features = text_features / text_features.norm(dim=-1, keepdim=True).clamp_min(1e-8)
         for text, vector in zip(PROMPTS, text_features, strict=True):
             similarity = embeddings @ vector.to(torch.float16)
