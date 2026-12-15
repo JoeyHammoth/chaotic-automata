@@ -43,8 +43,8 @@ exhaustive; the rest are sampled.
 Compression complexity is a codec-dependent proxy. Damage rates can be inflated by chance
 resynchronisation. All of these are displayed, not buried.
 
-**Coverage.** No rollout videos are shipped. Embeddings may be a documented subsample. Tiers change
-speed only, never output.
+**Coverage.** No rollout videos are shipped. Embeddings are decided as a GPU job (#213), with no CPU
+subsample; none has shipped yet. Tiers change speed only, never output.
 
 **Knowledge.** Open problems are shown as open: rule 30's missing decomposition, the BB(5) cryptids
 that reduce to open mathematics. Published constants are quoted and sourced. The Antihydra machine string and the OTCA metapixel

@@ -51,14 +51,15 @@ deliverable, not an apology.
   budget moves the boundary, it does not reach a proof, and the manifest carries the fraction.
 - **Four metrics are deferred, not approximated**: localised-structure score (needs M2 particles),
   Lyapunov profile (design stretch), damage front speeds (only the growth rate is measured) and
-  embeddings (GPU job). `docs/methods.md` says so beside the metric table.
+  embeddings (GPU job, decided #213; build #222). `docs/methods.md` says so beside the metric table.
 
 ## Coverage and approximation
 
 - **No rollouts are shipped.** Thumbnails are simulated on demand; the atlas is a map of measured
   behaviour, not of stored videos.
-- **Embeddings may be subsampled.** Without a GPU, a stratified subsample is embedded and propagated
-  by k-nearest neighbours. The approximation and its sample size are documented with the artefact.
+- **Embeddings are a GPU job, not shipped yet.** The owner chose the full job on a GPU (#213, build
+  #222), so no CPU subsample is planned. No embedding product exists, and the site shows the metric
+  space only.
 - **Text-to-rule search is precomputed** for an enumerated prompt list. Free-text prompts are not
   embedded in the browser.
 - **Browser capability varies.** Tiers change speed only; deterministic output must be identical. If a
@@ -92,6 +93,8 @@ deliverable, not an apology.
 - **The panel ships three rules, not 256.** `products/inspector/panel.json` covers 18, 30 and 36 at
   one window; anything else is refused in words. Producing the other 253 is a command, not a
   feature, and the page states its scope rather than implying the rest have been analysed.
+  Rule 110 is decided as the fourth rule, with its particle catalogue and domain display (#215,
+  build #224), but the committed product still covers only those three.
 
 ## Data and privacy
 
