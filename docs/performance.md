@@ -7,34 +7,38 @@ what the numbers cover.
 
 ## Measured
 
-Deployed at <https://joeyhammoth.github.io/chaotic-automata/>, built from `5d1eb96` (PR #227) by
-`.github/workflows/pages.yml`. LCP, transfer and readiness were measured on 2026-12-15; the frame
-row and Lighthouse were measured on 2026-12-14 on build `376e71f` and were not re-measured because
-the render path and markup did not change.
+Deployed at <https://joeyhammoth.github.io/chaotic-automata/>, built from `7b85a4a` (PR #234) by
+`.github/workflows/pages.yml`. LCP, transfer and readiness were measured on 2026-12-15 after the
+on-demand embedding controls from #233 deployed; the frame row and Lighthouse were measured on
+2026-12-14 on build `376e71f` and were not re-measured because the render path and markup did not
+change.
 
 | Budget (design doc §8.1) | Target | Measured | Verdict |
 |---|---|---|---|
-| Largest contentful paint | ≤ 2.5 s | **1.2 s** (runs 5.0 / 1.2 / 1.1 s) | pass |
+| Largest contentful paint | ≤ 2.5 s | **1.9 s** (runs 2.3 / 1.9 / 1.5 s) | pass |
 | Pan frame time, 95th percentile | ≤ 16.7 ms | **16.8 ms** (median 16.7 ms; every interval was one 60 Hz frame; 2026-12-14) | pass |
-| First-load transfer, compressed | ≤ 2 MB | **0.23 MB** | pass |
-| Map painted, no tiles pending | not budgeted | **2.8 s** (runs 6.5 / 2.8 / 2.7 s) | reported |
+| First-load transfer, compressed | ≤ 2 MB | **0.19 MB** | pass |
+| Map painted, no tiles pending | not budgeted | **3.7 s** (runs 4.8 / 3.7 / 3.2 s) | reported |
 | Lighthouse accessibility | ≥ 95 | **100** (2026-12-14) | pass |
 
 Three cold runs, each in a fresh browser context, reporting the median. The first run of the set
-was the slow one on every metric (5.0 s LCP, 6.5 s readiness); the next two loaded in about a
-second and under three seconds. The median is recorded, and the spread is not hidden.
+was the slow one on every metric (2.3 s LCP, 4.8 s readiness); the next two loaded in 1.5-1.9 s
+and 3.2-3.7 s. The median is recorded, and the spread is not hidden. An earlier three-run set on
+the same deployed build was slower and less stable (median 2.3 s LCP and 6.0 s readiness, with a
+cold first run at 5.6 s LCP and 13.7 s readiness); all six runs made no request to
+`/products/embeddings/`, so the spread does not come from the embedding controls.
 
 ## What "LCP" does and does not describe
 
 The largest contentful paint on this page is the header text, not the map: a `<canvas>` is not an
 LCP candidate, so no LCP figure can ever describe when the atlas itself is visible. The observer
-therefore reports when the page's largest *eligible* element painted (1.2 s), while the map's own
-readiness — painted, and no tiles still in flight — is timed separately at 2.8 s.
+therefore reports when the page's largest *eligible* element painted (1.9 s), while the map's own
+readiness — painted, and no tiles still in flight — is timed separately at 3.7 s.
 
-The LCP figure is inside the 2.5 s budget. Map readiness is **2.8 s** under 4× CPU throttling and
-a 4G profile, after a first cold run that took 6.5 s: 0.5 s lower than the 3.3 s recorded before the
-fix below. Readiness is still reported rather than budgeted, and it is the number the exit
-criterion actually cares about. The map figure is the one to watch if the page grows.
+The LCP figure is inside the 2.5 s budget. Map readiness is **3.7 s** under 4× CPU throttling and
+a 4G profile, after a first cold run that took 4.8 s; the slower of the two probe sets on this
+build had a 6.0 s median. Readiness is still reported rather than budgeted, and it is the number
+the exit criterion actually cares about. The map figure is the one to watch if the page grows.
 
 On 2026-12-15 a probe under the same conditions found the cause of the earlier gap.
 `site/src/main.ts` awaited the noise-overlay product (its manifest plus four survival grids) before
@@ -49,9 +53,10 @@ without awaiting the overlay. After it deployed, the median first tile request m
 `products/embeddings` is the GPU embedding product from #222. The atlas page reads it only on
 demand: the embedding layout button fetches `manifest.json` and `embed2d.bin`, the similarity
 button fetches `vectors.bin`, and the prompt button fetches `prompts.json`. No request touches the
-directory on first load, so the measured first-load transfer stays **0.23 MB** and the LCP and
-readiness numbers above are unchanged; the on-demand controls were added after those measurements
-and must be re-measured on the deployed build. The committed files and their gzip level 6 sizes are:
+directory on first load. The deployed build `7b85a4a` with those controls was re-measured on
+2026-12-15: none of the six cold runs requested `/products/embeddings/`, the measured first-load
+transfer is **0.19 MB**, and the LCP and readiness figures above are that build's. The committed
+files and their gzip level 6 sizes are:
 
 | File | Raw | Gzip level 6 | Fetched on atlas first load |
 |---|---:|---:|---|
@@ -62,8 +67,8 @@ and must be re-measured on the deployed build. The committed files and their gzi
 | **Total** | **9.46 MB** | **8.46 MB** | |
 
 Against the 2 MB first-load transfer budget, an eager atlas fetch of `embed2d.bin` plus
-`manifest.json` would add 0.94 MB compressed and bring the page to about **1.17 MB**
-compressed, still inside the budget; adding `vectors.bin` would bring it to about **8.69 MB**
+`manifest.json` would add 0.94 MB compressed and bring the page to about **1.13 MB**
+compressed, still inside the budget; adding `vectors.bin` would bring it to about **8.65 MB**
 compressed, over the budget on this measurement. The page therefore fetches the layout
 (0.94 MB compressed), the vectors (7.52 MB compressed) and the prompt table (3.0 kB compressed)
 only after their buttons are pressed. A first load that fetches any of them would break this
