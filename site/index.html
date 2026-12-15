@@ -110,6 +110,49 @@
         <h2 id="rule-heading">Run a rule</h2>
         <canvas id="rule-canvas" width="128" height="128" role="img" aria-label="Live cellular automaton"></canvas>
         <p id="rule-status" class="status" aria-live="polite">Click the map to run a rule.</p>
+        <button type="button" id="similar">Find similar rules</button>
+        <p id="similar-status" class="status" aria-live="polite"></p>
+        <ul id="similar-list" class="track-list" aria-label="Similar rules"></ul>
+      </section>
+
+      <section class="embedding" id="embedding-section" aria-labelledby="embedding-heading">
+        <h2 id="embedding-heading">Embedding layout</h2>
+        <p>
+          An alternative layout: each point is one rule placed by the first two principal components of
+          its CLIP filmstrip embedding, measured offline for all 262,144 rules. The layout and the
+          similarity vectors are fetched only when asked for; the first load of the atlas does not
+          fetch them.
+        </p>
+        <button type="button" id="embedding-load" aria-controls="embedding-figure" aria-expanded="false">
+          Load embedding layout (1.05 MB)
+        </button>
+        <p id="embedding-status" class="status" role="status" aria-live="polite">
+          Not loaded. The layout is fetched on demand.
+        </p>
+        <h3>Curated text prompts</h3>
+        <p>
+          The offline job embeds 12 curated prompts with the same CLIP model and stores the top 20
+          rules for each. No text model ships to the browser; the small prompt table is fetched on
+          demand.
+        </p>
+        <button type="button" id="prompt-load" aria-controls="prompt-list">Load prompt search (22 kB)</button>
+        <label for="prompt-select">Prompt</label>
+        <select id="prompt-select" disabled></select>
+        <p id="prompt-status" class="status" role="status" aria-live="polite"></p>
+        <ul id="prompt-list" class="track-list" aria-label="Rules matching the prompt"></ul>
+        <figure id="embedding-figure" class="embedding-figure" hidden>
+          <canvas
+            id="embedding-canvas"
+            width="512"
+            height="512"
+            role="img"
+            aria-label="Scatter plot of all 262,144 rules in the first two principal components of their CLIP filmstrip embeddings"
+          ></canvas>
+          <figcaption>
+            Brighter pixels hold more rules. Axes are PCA 1 (horizontal) and PCA 2 (vertical); the
+            position is a projection, not the rule-space chart.
+          </figcaption>
+        </figure>
       </section>
 
       <details class="summary">

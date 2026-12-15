@@ -154,8 +154,11 @@ gzip level 6). The job took 244.5 s wall-clock on NVIDIA GeForce RTX 4060 Laptop
 CUDA 12.8) with Python 3.14.7, torch 2.11.0+cu128 and transformers 5.2.0: model load 7.2 s,
 simulation 140.5 s, embedding and filmstrip rendering 78.0 s, PCA 2.5 s, prompts 0.6 s, write
 0.1 s. The manifest records the model revision, seed, GPU, timings, file hashes and lengths. The
-atlas page does not read the product yet; `docs/performance.md` records its weight against the
-transfer budget.
+atlas page reads the product only on demand: the embedding layout button fetches `manifest.json`
+and `embed2d.bin` and draws the PCA scatter, the similarity button fetches `vectors.bin` and ranks
+the 16-d cosine neighbours of the selected rule, and the prompt button fetches `prompts.json` and
+lists the precomputed top 20 for each curated prompt. No request touches `products/embeddings/` on
+first load; `docs/performance.md` records the weights and the on-demand fetch sizes.
 
 ## M2 · Inspector
 
@@ -816,8 +819,10 @@ word records `stop_reason = "cap"`, so it is undecided and never reported as hal
 string and the word after, which makes the trace the reference a decoder must match.
 `tests/test_cts.py` checks the step semantics, refusals, halt and cap cases, and compares a
 battery of small programs with an independent loop. Cook's construction (Cook, 2004) embeds a
-CTS in Rule 110 through gliders on the ether; phases 2 (annotated Rule 110 viewer) and 3
-(encoder checked by decoding) remain open in #223, so no decoder claim is made yet.
+CTS in Rule 110 through gliders on the ether. Phase 2, the annotated Rule 110 viewer, ships as the
+Inspector's rule 110 panel (#224, PR #230): it uses the ether domain filter, lists the A–F glider
+catalogue, and draws glider tracks and meetings. Phase 3, the encoder using Cook's glider data and
+spacings checked by decoding, remains open in #223; no encoder and no decoder claim are made.
 
 ## M7 · Heritage
 

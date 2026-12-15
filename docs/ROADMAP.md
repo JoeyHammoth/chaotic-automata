@@ -34,11 +34,13 @@ live queue.
 
 ## Decisions and status
 
-- **Embeddings (#213):** the full GPU job shipped (#222) with no CPU subsample; the atlas page does
-  not read the product yet, and `docs/performance.md` records its weight.
+- **Embeddings (#213):** the full GPU job shipped (#222) with no CPU subsample; the atlas page reads
+  the product on demand (embedding layout, similar rules, prompt search), and
+  `docs/performance.md` records its weight and fetch sizes.
 - **M6 Compiler (#214):** build the decoder against the cyclic-tag reference trace; the cut to phases
   1–2 was not taken. Phase 1, the cyclic-tag interpreter and reference trace, is built (#231);
-  phases 2–3 (annotated Rule 110 viewer and encoder checked by decoding) remain open in #223.
+  phase 2 is the Inspector's rule 110 panel (#224, PR #230); phase 3 (encoder checked by decoding)
+  remains open in #223, so no decoder claim is made.
 - **Inspector rule 110 (#215):** shipped (#224, PR #230) with its ether domain, A–F glider
   catalogue and recorded window meetings.
 

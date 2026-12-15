@@ -27,11 +27,11 @@ noise plane and the atlas's noise overlay. Chapter 6 is the Verifier.
 | Core | M3 HashLife Zoom | Infinite zoom in space and time through Life | HashLife page |
 | Core | M4 Stress Lab | Noise, Toom's rule, directed percolation, hierarchical error correction | Stress Lab page |
 | Signature | M5b Verifier | Decide Turing machines with certificates and an honest unknown | Verifier page |
-| Stretch | M6 Compiler | Compile a cyclic tag system into a Rule 110 initial condition | Phase 1 cyclic-tag interpreter and reference trace built; decoder phases 2–3 open in #223 |
+| Stretch | M6 Compiler | Compile a cyclic tag system into a Rule 110 initial condition | Phase 1 cyclic-tag interpreter built; phase 2 is the Inspector rule 110 panel; phase 3 encoder open in #223 |
 | Stretch | M7 Heritage | The original sandpile lab, rebuilt with honest statistics | Heritage page |
 
 The embedding product (#222) ships all 262,144 Life-like rules through CLIP ViT-B/32 on a GPU;
-the atlas does not read it yet.
+the atlas reads it on demand for the embedding layout, similar rules and prompt search.
 
 **Spine:** M1 + M2 + M3 + M4 + Verifier. Eight modules is a vision, not a build plan. The owner
 kept M6 in scope to build the decoder (#214); M7 and Lenia-lite stay cut lines in

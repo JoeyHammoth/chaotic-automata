@@ -44,7 +44,7 @@ committed bytes agree.
 | `stress/` | `panel.json`: Toom, Domany–Kinzel and the tower | Stress Lab |
 | `verifier/` | manifest plus the cryptid decade-ladder | Verifier |
 | `heritage/` | avalanche counts and both fits | Heritage |
-| `embeddings/` | CLIP ViT-B/32 filmstrip embeddings: 2D PCA, 16-d vectors, prompt neighbours, manifest | no page yet |
+| `embeddings/` | CLIP ViT-B/32 filmstrip embeddings: 2D PCA, 16-d vectors, prompt neighbours, manifest | Atlas, on demand (layout, similarity, prompt search) |
 
 ## The URL is the state
 

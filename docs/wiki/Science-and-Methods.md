@@ -49,12 +49,14 @@ outcome and leaves G and H unclaimed.
 The embedding product (#222) renders an 8-frame 64×64 filmstrip per Life-like rule, embeds it
 with OpenAI CLIP ViT-B/32 on a GPU, reduces the 512-d vector to 2D with PCA and to a 16-d vector
 for similarity search, and precomputes top-20 rules for 12 text prompts. The manifest names the
-model revision, seed, GPU and wall-clock cost; the atlas does not read it yet.
+model revision, seed, GPU and wall-clock cost; the atlas reads it on demand for the PCA layout,
+similar rules and curated prompt search.
 
 The M6 compiler begins from a cyclic tag system: each step reads and deletes the first dataword bit,
 appends the production under a cursor on a 1 and nothing on a 0, and advances the cursor every step.
 Its empty dataword is halting; a run stopped at a step cap is undecided. That reference trace is
-what a Rule 110 decoder will be checked against.
+what a Rule 110 decoder will be checked against. Phase 2, the annotated Rule 110 viewer, ships as
+the Inspector's rule 110 panel; phase 3, the encoder checked by decoding, remains open in #223.
 
 Local causal states find the same structure without being told the domains: cluster cells whose past
 light cones induce the same distribution over futures, then read local statistical complexity as the

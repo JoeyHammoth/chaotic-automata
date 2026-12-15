@@ -45,7 +45,7 @@ Compression complexity is a codec-dependent proxy. Damage rates can be inflated 
 resynchronisation. All of these are displayed, not buried.
 
 **Coverage.** No rollout videos are shipped. Embeddings ship as a GPU product (#222) for all
-262,144 rules, with no CPU subsample; the atlas does not read it yet and its weight is in
+262,144 rules, with no CPU subsample; the atlas reads it on demand and its weight is in
 `docs/performance.md`. They are one filmstrip and one seed per rule, and a PCA layout keeps only
 the stated share of variance. Tiers change speed only, never output.
 

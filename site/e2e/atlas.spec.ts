@@ -238,6 +238,36 @@ test('a figure can be exported as a PNG with its reproduce link', async ({ page 
   expect(file.suggestedFilename()).toBe('computation-atlas.png');
 });
 
+test('the embedding layout, similar rules and prompt search load only on request', async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.pathname.includes('/products/embeddings/')) requests.push(url.pathname);
+  });
+
+  await page.goto('/');
+  await settle(page);
+  expect(requests).toEqual([]);
+
+  await page.click('#embedding-load');
+  await expect(page.locator('body')).toHaveAttribute('data-embedding', 'ready');
+  await expect(page.locator('#embedding-status')).toContainText('262,144 rules');
+  expect(requests.some((path) => path.endsWith('/embed2d.bin'))).toBe(true);
+  expect(requests.some((path) => path.endsWith('/vectors.bin'))).toBe(false);
+
+  await page.click('#similar');
+  await expect(page.locator('#similar-list button')).toHaveCount(10);
+  expect(requests.some((path) => path.endsWith('/vectors.bin'))).toBe(true);
+  expect(requests.some((path) => path.endsWith('/prompts.json'))).toBe(false);
+
+  await page.click('#prompt-load');
+  await expect(page.locator('#prompt-select option')).toHaveCount(12);
+  await expect(page.locator('#prompt-list button')).toHaveCount(20);
+  expect(requests.some((path) => path.endsWith('/prompts.json'))).toBe(true);
+});
+
 test('first paint is inside the 2.5 s LCP budget', async ({ page }) => {
   await page.goto('/');
   const lcp = await page.evaluate(async () => {
