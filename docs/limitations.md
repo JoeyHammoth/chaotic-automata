@@ -90,11 +90,14 @@ deliverable, not an apology.
   separation, so it gets no particle claim. Periods are searched to 32 rows and are `None` beyond
   that, which is undecided rather than a period of one.
 
-- **The panel ships three rules, not 256.** `products/inspector/panel.json` covers 18, 30 and 36 at
-  one window; anything else is refused in words. Producing the other 253 is a command, not a
-  feature, and the page states its scope rather than implying the rest have been analysed.
-  Rule 110 is decided as the fourth rule, with its particle catalogue and domain display (#215,
-  build #224), but the committed product still covers only those three.
+- **The panel ships four rules, not 256.** `products/inspector/panel.json` covers 18, 30, 36 and
+  110; the first three at one 128 x 96 window and rule 110 at 210 x 480. Anything else is refused
+  in words. Producing the other 252 is a command, not a feature, and the page states its scope
+  rather than implying the rest have been analysed. Rule 110's domain filter is the ether: cells
+  in an exact ether run of at least 10 cells count as domain and the rest is residue. Its glider
+  tracks link repeat-test detections across rows with gaps of up to three rows. The recorded
+  meetings are end-to-start proximity events between different glider types, not a named
+  collision rule, and G and H stay unclaimed.
 
 ## Data and privacy
 

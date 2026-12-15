@@ -38,7 +38,7 @@ Three layers, one truth:
 rule space ──► sweep ──► products/atlas/{activity,compression,damage_rate,spatial_entropy,classes}.bin
                     │       products/atlas/tiles/{layer}/{z}/{x}/{y}.*
                     ├─► products/sample/ (64×64 quadrant sample + rules)
-                    ├─► products/inspector/panel.json (rules 18, 30, 36)
+                    ├─► products/inspector/panel.json (rules 18, 30, 36, 110)
                     ├─► products/noise/ (survival anchors)
                     ├─► products/stress/panel.json
                     ├─► products/verifier/ (manifest + cryptid ladder)
@@ -62,7 +62,7 @@ Sizes are the committed files.
 |---|---|---|
 | `products/atlas` | 512×512 chart: four metric layers and `classes.bin`, plus six pre-rendered tile pyramids (including `disagreement`) | ~2.8 MB of binaries, 1.2 MB of tiles |
 | `products/sample` | 64×64 sample in four landmark quadrants: `rules.json`, `metrics.bin`, `classes.bin` | <1 MB |
-| `products/inspector` | `panel.json`: domains, particles and interactions for rules 18, 30 and 36 | <1 MB |
+| `products/inspector` | `panel.json`: domains, particles and interactions for rules 18, 30, 36 and 110 | <1 MB |
 | `products/noise` | `survival-*.bin`: survival curves at four noise anchors, with hashes | 4 × 16 KB |
 | `products/stress` | `panel.json`: Toom and Domany–Kinzel runs | <1 MB |
 | `products/verifier` | `manifest.json`: exhaustive counts, champion, cryptids; `cryptid-ladder.json`: the 10^10 mirror | <1 MB |

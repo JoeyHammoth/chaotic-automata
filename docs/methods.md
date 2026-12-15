@@ -230,14 +230,25 @@ single deterministic domain. Counts are reported per seed rather than once: rule
 5,5,5,5,5,5,7,7,5,5 over ten seeds (interval 5.0-5.8), the finite-data spread a single run hides.
 
 **The panel ships a product, not a live inference.** `python -m computation_atlas.panel` writes
-`products/inspector/panel.json` for rules 18, 30 and 36 at 128 x 96 with the seed inside the
-document; the page decodes it and nothing else. Bits travel as base64 of packed rows (low bit first,
+`products/inspector/panel.json` for rules 18, 30, 36 and 110 at 128 x 96 with the seed inside the
+document (rule 110's entry uses its own 210 x 480 window); the page decodes it and nothing else. Bits travel as base64 of packed rows (low bit first,
 padded per row) and complexities as one byte per cell, both stated in the file's own `encodings`
 block. The fourth pane is the twin-replica difference: the same rule from the same row with one cell
 flipped, differenced row by row. The residue pane is the domain's *unexplained* part — for a periodic
 domain the cells the pattern does not explain, for a region domain the wall columns — and it is
 `null`, with a sentence saying so, when there is no domain: rule 30 shows an empty pane and no
 particle list rather than an invented one.
+
+**Rule 110 ships the ether domain, its glider catalogue and its meetings.** Its panel entry uses
+the reference window (210 cells, 480 steps, seed 11) so the slow F glider can repeat three
+times. The ether `00010011011111` (14 cells by 7 steps, drifting 4 cells per step) is recovered
+by exact ether runs of at least 10 cells at some phase; cells outside every such run form the
+residue pane. Glider periods are measured by a repeat test on a 16-cell window: A (3, 2),
+B (4, -2), C (7, 0), D (10, 2), E (15, -4) and F (36, -4), with velocities as displacement over
+time. Tracks link same-type detections across rows, allowing short gaps. The interaction table
+records end-to-start meetings between different glider types in the recorded window and names
+no collision outcome. With seed 11 the ether covers about 73% of cells, all six primitive types
+appear, and the tracker reports 45 tracks and 2 meetings; G and H stay unclaimed.
 
 The document also carries the wall statistic and the shuffled-time null it is judged against, at
 the window and period it was measured at: rule 18 ships its twenty real counts, its twenty null

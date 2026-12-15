@@ -59,8 +59,23 @@ test('the URL restores the rule and the selected particle', async ({ page }) => 
 });
 
 test('an unsupported rule is refused in words, not silently swapped', async ({ page }) => {
-  await page.goto('/inspector.html?rule=110');
+  await page.goto('/inspector.html?rule=22');
   await expect(page.locator('#error')).toContainText('radius 1');
+  await expect(page.locator('#error')).toContainText('ships rules 18, 30, 36, 110');
+});
+
+test('rule 110 draws the ether domain, glider catalogue and tracks', async ({ page }) => {
+  await page.goto('/inspector.html?rule=110');
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'ready');
+  await expect(page.locator('#claim')).toContainText('verified by this code');
+  await expect(page.locator('#domain-summary')).toContainText('ether 00010011011111');
+  await expect(page.locator('#domain-summary')).toContainText('glider catalogue');
+  await expect(page.locator('#domain-summary')).toContainText('F (36, -4)');
+  await expect(page.locator('#filtered-caption')).toContainText('Ether residue');
+  await expect(page.locator('#track-count')).not.toHaveText('0 particles');
+  await page.locator('#track-list button').first().click();
+  await expect(page.locator('#track-detail')).toContainText('Glider');
+  await expect(page.locator('#track-detail')).toContainText('period (');
 });
 
 test('nothing animates, so reduced motion needs no special case', async ({ page }) => {

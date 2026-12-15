@@ -37,7 +37,8 @@ is a placeholder, not a result.
 ## Known limitations
 
 **Scope.** The Inspector is 1D radius 1–2 only. One signature module, not both. Two rule families are
-exhaustive; the rest are sampled.
+exhaustive; the rest are sampled. Its panel ships rules 18, 30, 36 and 110 at fixed windows;
+rule 110's glider tracks and meetings are proximity events, not a collision classification.
 
 **Measurement.** Cap-hitting runs are undecided. Critical exponents are finite-size-sensitive.
 Compression complexity is a codec-dependent proxy. Damage rates can be inflated by chance
