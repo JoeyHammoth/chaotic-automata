@@ -683,6 +683,35 @@ button:active {
   border-radius: var(--radius-sm);
 }
 
+.embedding {
+  margin-top: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--bg-raised);
+  padding: var(--space-3);
+}
+
+.embedding-figure {
+  margin: var(--space-3) 0 0;
+  max-width: 640px;
+}
+
+#embedding-canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  height: auto;
+  image-rendering: pixelated;
+  border-radius: var(--radius-md);
+  background: #05070a;
+}
+
+.embedding-figure figcaption {
+  color: var(--fg-muted);
+  font-size: 0.8rem;
+  margin-top: 0.4rem;
+}
+
 .summary {
   margin-top: var(--space-5);
   color: var(--fg-muted);

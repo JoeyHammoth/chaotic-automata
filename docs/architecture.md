@@ -39,7 +39,7 @@ rule space ──► sweep ──► products/atlas/{activity,compression,damage
                     │       products/atlas/tiles/{layer}/{z}/{x}/{y}.*
                     ├─► products/sample/ (64×64 quadrant sample + rules)
                     ├─► products/inspector/panel.json (rules 18, 30, 36, 110)
-                    ├─► products/embeddings/ (GPU CLIP filmstrip embeddings; not read by the atlas page yet)
+                    ├─► products/embeddings/ (GPU CLIP filmstrip embeddings; atlas reads it on demand)
                     ├─► products/noise/ (survival anchors)
                     ├─► products/stress/panel.json
                     ├─► products/verifier/ (manifest + cryptid ladder)
@@ -144,5 +144,6 @@ These are issues, not assumptions:
 - ~~PR previews~~ — not available on Pages and not configured; PRs are checked by CI.
 - ~~How embeddings ship~~ — decided (#213) and shipped (#222): the full job runs on a GPU with no
   CPU subsample and writes `products/embeddings/`; the manifest names the model revision, seed, GPU
-  and wall-clock cost. The atlas page does not read it yet, and `docs/performance.md` records the
-  measured weight against the transfer budget.
+  and wall-clock cost. The atlas page reads the product only on demand: it draws the PCA layout,
+  ranks similar rules from the 16-d vectors, and lists the precomputed prompt neighbours;
+  `docs/performance.md` records the measured weight and fetch sizes against the transfer budget.

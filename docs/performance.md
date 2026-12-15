@@ -46,9 +46,12 @@ without awaiting the overlay. After it deployed, the median first tile request m
 
 ## Embedding product weight (2026-12-15)
 
-`products/embeddings` is the GPU embedding product from #222. The atlas page does not fetch it
-yet, so the measured first-load transfer stays **0.23 MB** and the LCP and readiness numbers
-above are unchanged. The committed files and their gzip level 6 sizes are:
+`products/embeddings` is the GPU embedding product from #222. The atlas page reads it only on
+demand: the embedding layout button fetches `manifest.json` and `embed2d.bin`, the similarity
+button fetches `vectors.bin`, and the prompt button fetches `prompts.json`. No request touches the
+directory on first load, so the measured first-load transfer stays **0.23 MB** and the LCP and
+readiness numbers above are unchanged; the on-demand controls were added after those measurements
+and must be re-measured on the deployed build. The committed files and their gzip level 6 sizes are:
 
 | File | Raw | Gzip level 6 | Fetched on atlas first load |
 |---|---:|---:|---|
@@ -61,10 +64,10 @@ above are unchanged. The committed files and their gzip level 6 sizes are:
 Against the 2 MB first-load transfer budget, an eager atlas fetch of `embed2d.bin` plus
 `manifest.json` would add 0.94 MB compressed and bring the page to about **1.17 MB**
 compressed, still inside the budget; adding `vectors.bin` would bring it to about **8.69 MB**
-compressed, over the budget on this measurement. The page therefore must lazy-load the 2D layout
-after first paint and fetch the compact vectors only for a similarity search. If the atlas later
-reads either file on first load, this measurement says the 2 MB budget fails and the reading
-must be revisited. Sizes were measured on the committed files with Python's
+compressed, over the budget on this measurement. The page therefore fetches the layout
+(0.94 MB compressed), the vectors (7.52 MB compressed) and the prompt table (3.0 kB compressed)
+only after their buttons are pressed. A first load that fetches any of them would break this
+record and must be revisited. Sizes were measured on the committed files with Python's
 `gzip.compress(data, compresslevel=6, mtime=0)`.
 
 ## Conditions

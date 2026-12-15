@@ -61,10 +61,12 @@ deliverable, not an apology.
 - **Embeddings are one filmstrip per rule, not multi-seed behaviour.** The product covers all
   262,144 rules with OpenAI CLIP ViT-B/32 on one seed (11) and one 8-frame 64 x 64 filmstrip per
   rule; no CPU subsample ships. The 2D layout is a PCA projection that keeps only the stated share
-  of variance, and a CLIP similarity is not a classification claim. The atlas page does not read
-  the product yet; its measured weight is in `docs/performance.md`.
-- **Text-to-rule search is precomputed** for an enumerated list of 12 prompts (top 20 rules each).
-  Free-text prompts are not embedded in the browser, and no text model ships there.
+  of variance, and a CLIP similarity is not a classification claim. The atlas page reads the product
+  only on demand (embedding layout, similar rules, prompt search); its measured weight and fetch
+  sizes are in `docs/performance.md`.
+- **Text-to-rule search is precomputed** for an enumerated list of 12 prompts (top 20 rules each),
+  in `prompts.json`; the page shows that table on demand. Free-text prompts are not embedded in the
+  browser, and no text model ships there.
 - **Browser capability varies.** Tiers change speed only; deterministic output must be identical. If a
   tier disagrees, that is a bug, not a limitation.
 

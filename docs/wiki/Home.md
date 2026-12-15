@@ -57,7 +57,7 @@ is kept in scope to build the decoder (#214). M7 (the heritage sandpile lab) shi
 page. The Inspector includes rule 110 (#215): its panel shows the ether domain, the A–F glider
 catalogue and glider tracks. Embeddings ship as a GPU product (#222): CLIP ViT-B/32 filmstrip
 embeddings for all 262,144 rules, reduced to 2D PCA and 16-d vectors, with a 12-prompt search
-table; the atlas does not read it yet.
+table; the atlas reads it on demand for the layout, similar rules and prompt search.
 
 ## Honesty rules
 

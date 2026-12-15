@@ -6,6 +6,7 @@ import {
   disagreementLegend,
   fitZoom,
   hatchCss,
+  indexOf,
   loadManifest,
   panBy,
   rampLegend,
@@ -22,6 +23,13 @@ import { readView, writeView, type View } from './state';
 import { withPngText } from './atlas/lib/png';
 import { drawOverlay, loadNoise, paintOverlay, type NoiseProduct } from './atlas/lib/overlay';
 import { epsFromStep, formatEpsilon, overlayLegend, overlayNote } from './atlas/lib/noise';
+import {
+  nearestRules,
+  paintEmbeddingLayout,
+  parseEmbedding,
+  type EmbeddingManifest,
+  type EmbeddingTable,
+} from './atlas/lib/embed';
 
 const STEP_INTERVAL_MS = 100;
 
@@ -45,6 +53,17 @@ const noiseToggle = required<HTMLInputElement>('#noise-overlay');
 const epsInput = required<HTMLInputElement>('#eps');
 const epsValue = required<HTMLOutputElement>('#eps-value');
 const noiseNote = required<HTMLElement>('#noise-note');
+const similarButton = required<HTMLButtonElement>('#similar');
+const similarStatus = required<HTMLElement>('#similar-status');
+const similarList = required<HTMLUListElement>('#similar-list');
+const embeddingLoad = required<HTMLButtonElement>('#embedding-load');
+const embeddingFigure = required<HTMLElement>('#embedding-figure');
+const embeddingCanvas = required<HTMLCanvasElement>('#embedding-canvas');
+const embeddingStatus = required<HTMLElement>('#embedding-status');
+const promptLoad = required<HTMLButtonElement>('#prompt-load');
+const promptSelect = required<HTMLSelectElement>('#prompt-select');
+const promptStatus = required<HTMLElement>('#prompt-status');
+const promptList = required<HTMLUListElement>('#prompt-list');
 
 // A URL that names a zoom is a figure someone wants to see again; one that does not gets the map
 // fitted to whatever frame the browser gave it.
@@ -94,6 +113,12 @@ async function start(view: View): Promise<void> {
     chartWidth: chart.width,
     chartHeight: chart.height,
   });
+
+  const embeddingBase = `${import.meta.env.BASE_URL}products/embeddings/`;
+  let selectedIndex = indexOf(view.rule.survival) * chart.width + indexOf(view.rule.birth);
+  let selectedText = view.canonical;
+  let vectorTable: EmbeddingTable | null = null;
+  let vectorsLoading = false;
 
   let camera: Camera = clampCamera(view.camera, frame());
   // True while the map is showing the whole chart at the current frame size; a resize then re-fits
@@ -256,6 +281,165 @@ async function start(view: View): Promise<void> {
     return { x: 0, y: 0, zoom: fitZoom(mapCanvas.width, mapCanvas.height, chart.width, chart.height) };
   }
 
+  function markSelected(text: string, index: number, clear = true): void {
+    selectedIndex = index;
+    selectedText = text;
+    similarButton.disabled = false;
+    if (clear) {
+      similarStatus.textContent = `Selected ${text}: nearest rules are computed in the 16-d CLIP vector space when you ask.`;
+      similarList.replaceChildren();
+    }
+  }
+
+  async function findSimilar(): Promise<void> {
+    if (vectorsLoading) return;
+    vectorsLoading = true;
+    similarButton.disabled = true;
+    const query = selectedIndex;
+    const label = selectedText;
+    similarStatus.textContent =
+      'Loading the 16-d vectors (8.39 MB); this fetch happens only for a similarity search.';
+    similarList.replaceChildren();
+    try {
+      if (!vectorTable) {
+        const response = await fetch(`${embeddingBase}vectors.bin`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        vectorTable = parseEmbedding(await response.arrayBuffer());
+      }
+      const neighbours = nearestRules(query, vectorTable, 10);
+      similarList.replaceChildren(
+        ...neighbours.map((entry) => {
+          const x = entry.index % chart.width;
+          const y = Math.floor(entry.index / chart.width);
+          const name = ruleAt(x, y);
+          const item = document.createElement('li');
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = `${name} · similarity ${entry.similarity.toFixed(4)}`;
+          button.addEventListener('click', () => {
+            void runRule(name, x, y, true);
+          });
+          item.append(button);
+          return item;
+        }),
+      );
+      similarStatus.textContent =
+        `Nearest rules to ${label}: cosine similarity in the 16-d CLIP vector space, highest first.`;
+      document.body.dataset.similar = String(neighbours.length);
+    } catch (error) {
+      similarStatus.textContent = `Cannot load similar rules: ${
+        error instanceof Error ? error.message : String(error)
+      }`;
+    } finally {
+      vectorsLoading = false;
+      similarButton.disabled = false;
+    }
+  }
+
+  interface PromptResult {
+    text: string;
+    results: { index: number; rule: string; similarity: number }[];
+  }
+
+  let promptTable: PromptResult[] | null = null;
+
+  function renderPrompt(entry: PromptResult): void {
+    promptList.replaceChildren(
+      ...entry.results.map((result) => {
+        const x = result.index % chart.width;
+        const y = Math.floor(result.index / chart.width);
+        const item = document.createElement('li');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = `${result.rule} · similarity ${result.similarity.toFixed(4)}`;
+        button.addEventListener('click', () => {
+          void runRule(result.rule, x, y, true);
+        });
+        item.append(button);
+        return item;
+      }),
+    );
+    promptStatus.textContent = `Prompt “${entry.text}”: top ${entry.results.length} rules by cosine similarity.`;
+  }
+
+  async function loadPrompts(): Promise<void> {
+    promptLoad.disabled = true;
+    promptStatus.textContent = 'Loading the prompt table…';
+    try {
+      const response = await fetch(`${embeddingBase}prompts.json`);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const payload = (await response.json()) as {
+        model: string;
+        top_k: number;
+        prompts: PromptResult[];
+      };
+      promptTable = payload.prompts;
+      promptSelect.replaceChildren(
+        ...payload.prompts.map((entry) => {
+          const option = document.createElement('option');
+          option.value = entry.text;
+          option.textContent = entry.text;
+          return option;
+        }),
+      );
+      promptSelect.disabled = false;
+      promptLoad.textContent = 'Prompt search loaded';
+      const first = promptTable[0];
+      if (first) {
+        promptSelect.value = first.text;
+        renderPrompt(first);
+      }
+      document.body.dataset.prompts = String(promptTable.length);
+    } catch (error) {
+      promptLoad.disabled = false;
+      promptStatus.textContent = `Cannot load the prompt table: ${
+        error instanceof Error ? error.message : String(error)
+      }`;
+    }
+  }
+
+  async function loadEmbeddingLayout(): Promise<void> {
+    embeddingLoad.disabled = true;
+    embeddingStatus.textContent = 'Loading the 2D layout and its manifest…';
+    try {
+      const [manifestResponse, layoutResponse] = await Promise.all([
+        fetch(`${embeddingBase}manifest.json`),
+        fetch(`${embeddingBase}embed2d.bin`),
+      ]);
+      if (!manifestResponse.ok) throw new Error(`manifest HTTP ${manifestResponse.status}`);
+      if (!layoutResponse.ok) throw new Error(`embed2d HTTP ${layoutResponse.status}`);
+      const manifest = (await manifestResponse.json()) as EmbeddingManifest;
+      const table = parseEmbedding(await layoutResponse.arrayBuffer());
+      if (table.rules !== manifest.rules || table.dims !== 2) {
+        throw new Error(
+          `embed2d has ${table.rules} rules and ${table.dims} dimensions; the manifest says ${manifest.rules} and 2`,
+        );
+      }
+      paintEmbeddingLayout(
+        embeddingCanvas,
+        table,
+        manifest.files.embed2d.min ?? [-1, -1],
+        manifest.files.embed2d.max ?? [1, 1],
+      );
+      embeddingFigure.hidden = false;
+      embeddingLoad.setAttribute('aria-expanded', 'true');
+      embeddingLoad.textContent = 'Embedding layout loaded';
+      const kept =
+        manifest.reduction.explained_variance_ratio
+          .slice(0, 2)
+          .reduce((total, value) => total + value, 0) * 100;
+      embeddingStatus.textContent =
+        `${manifest.rules.toLocaleString('en-US')} rules · ${manifest.model.name} · ` +
+        `PCA axes 1–2 keep ${kept.toFixed(2)}% of the variance · seed ${manifest.seed}`;
+      document.body.dataset.embedding = 'ready';
+    } catch (error) {
+      embeddingLoad.disabled = false;
+      embeddingStatus.textContent = `Cannot load the embedding layout: ${
+        error instanceof Error ? error.message : String(error)
+      }`;
+    }
+  }
+
   function move(next: Camera): void {
     fitted = false;
     camera = clampCamera(next, frame());
@@ -298,6 +482,19 @@ async function start(view: View): Promise<void> {
     draw();
   });
   epsInput.addEventListener('input', () => applyEpsilon());
+  similarButton.addEventListener('click', () => {
+    void findSimilar();
+  });
+  embeddingLoad.addEventListener('click', () => {
+    void loadEmbeddingLayout();
+  });
+  promptLoad.addEventListener('click', () => {
+    void loadPrompts();
+  });
+  promptSelect.addEventListener('change', () => {
+    const chosen = promptTable?.find((entry) => entry.text === promptSelect.value);
+    if (chosen) renderPrompt(chosen);
+  });
 
   mapCanvas.addEventListener(
     'wheel',
@@ -422,7 +619,13 @@ async function start(view: View): Promise<void> {
     ruleStatus.textContent = text;
   }
 
-  async function runRule(ruleText: string, x: number, y: number): Promise<void> {
+  async function runRule(
+    ruleText: string,
+    x: number,
+    y: number,
+    keepSimilar = false,
+  ): Promise<void> {
+    markSelected(ruleText, y * chart.width + x, !keepSimilar);
     let rule;
     try {
       rule = parseRule(ruleText);
@@ -483,6 +686,7 @@ async function start(view: View): Promise<void> {
   updateLegend();
   syncUrl();
   setRuleStatus('click the map to run a rule', view.canonical);
+  similarStatus.textContent = `Selected ${view.canonical} from the URL: nearest rules are computed in the 16-d CLIP vector space when you ask.`;
   // The overlay is optional: its manifest and four survival grids must not hold back the first
   // map draw, which is what requests the tiles.
   void loadOverlay();
